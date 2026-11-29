@@ -22,6 +22,9 @@ const LATER: &str = "consumer:later";
 /// The key of the ride that the application's server begins: another than the ride's, which `run` ended.
 #[cfg(feature = "push")]
 const PUSHED: &str = "consumer:pushed";
+/// The key of the ride mirrored to a paired watch.
+#[cfg(feature = "mirror")]
+const MIRRORED: &str = "consumer:mirror";
 const ICON: &str = "consumer_status";
 
 static CONTEXT: Mutex<Option<Global<JObject<'static>>>> = Mutex::new(None);
@@ -147,6 +150,17 @@ fn ride(revision: u64, progress: u32, carried: bool) -> Snapshot {
     }
 }
 
+/// The ride, mirrored to a paired watch; an alerting revision vibrates the watch.
+#[cfg(feature = "mirror")]
+fn mirrored(revision: u64, progress: u32, alert: bool) -> Snapshot {
+    let mut snapshot = ride(revision, progress, false);
+    if let Some(presentation) = snapshot.presentation.as_mut() {
+        presentation.watch_mirror = true;
+        presentation.alert = alert;
+    }
+    snapshot
+}
+
 /// The member of a data message for the ride: `{"command": "start" | "update" | "end", "revision": n}`.
 #[cfg(feature = "push")]
 fn payload(input: &Value) -> Result<Value> {
@@ -250,17 +264,25 @@ fn run(scenario: &str, input: &str) -> Result<Value> {
         "settings" => client.open_promotion_settings().map(|()| Value::Null),
         // A ride mirrored to a paired watch, under a key of its own.
         #[cfg(feature = "mirror")]
-        "mirror" => {
-            let mut snapshot = ride(0, 40, false);
-            if let Some(presentation) = snapshot.presentation.as_mut() {
-                presentation.watch_mirror = true;
-            }
-            Ok(brief(&client.start(StartRequest::new(
-                "consumer:mirror",
-                Fallback::Notification,
-                Visibility::Public,
-                snapshot,
-            ))?))
+        "mirror" => Ok(brief(&client.start(StartRequest::new(
+            MIRRORED,
+            Fallback::Notification,
+            Visibility::Public,
+            mirrored(0, 40, false),
+        ))?)),
+        // The mirrored ride's next revision: `{"progress": n, "alert": true}`, for what a watch does with it.
+        #[cfg(feature = "mirror")]
+        "mirror-update" => {
+            let Some(record) = live(MIRRORED)? else {
+                return Ok(Value::Null);
+            };
+            let progress = input["progress"]
+                .as_u64()
+                .and_then(|progress| u32::try_from(progress).ok())
+                .unwrap_or(60);
+            let alert = input["alert"].as_bool().unwrap_or(false);
+            let next = mirrored(record.snapshot.revision + 1, progress, alert);
+            Ok(brief(&client.update(&record.id, next)?))
         }
         // What the application's server sends for the ride, as `consumer.sh` hands it to the push's receiver.
         #[cfg(feature = "push")]
