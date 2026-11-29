@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.12.2 - 2026-11-29
+
+- docs: a revision of the mirror that alerts vibrates a watch once (`473c656`)
+- test: a revision of the mirror that alerts reaches the watch once, beside its group's summary (`d548fa1`)
+- fix: the mirror's group has a summary, so Android does not post the mirror again for a watch to alert twice (`890cde6`)
+
 ## 0.12.1 - 2026-11-27
 
 - test: the consumer's check runs on a watch that freezes an application in the background (`437d90d`)
