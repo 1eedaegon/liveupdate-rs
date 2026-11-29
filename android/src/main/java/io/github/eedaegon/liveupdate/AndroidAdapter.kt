@@ -212,10 +212,30 @@ internal class AndroidAdapter(
         }
         if (mirrored && !removes) {
             ensureMirrorChannel()
-            manager.notify(MIRROR_TAG_PREFIX + id, NOTIFICATION_ID, renderer().mirror(record, alerting, MIRROR_CHANNEL_ID))
+            val mirror = renderer().mirror(record, alerting, MIRROR_CHANNEL_ID)
+            // The summary before its child, so Android never finds the child alone. Not on every revision, since
+            // Android sheds the posts of an application above a few a second, but on each that alerts: a listing
+            // may still show a summary whose cancel is on its way.
+            if (alerting != null || !lists(MIRROR_SUMMARY_TAG_PREFIX + id)) {
+                manager.notify(MIRROR_SUMMARY_TAG_PREFIX + id, NOTIFICATION_ID, renderer().mirrorSummary(mirror, MIRROR_CHANNEL_ID))
+            }
+            manager.notify(MIRROR_TAG_PREFIX + id, NOTIFICATION_ID, mirror)
         } else {
-            manager.cancel(MIRROR_TAG_PREFIX + id, NOTIFICATION_ID)
+            cancelMirror(id)
         }
+    }
+
+    /** Whether Android lists a notification of the adapter under [tag]; a list that cannot be read lists none. */
+    private fun lists(tag: String): Boolean = try {
+        manager.activeNotifications.any { it.tag == tag && it.id == NOTIFICATION_ID }
+    } catch (_: Exception) {
+        false
+    }
+
+    /** Removes the mirror of [id] and the summary of its group. */
+    private fun cancelMirror(id: String) {
+        manager.cancel(MIRROR_TAG_PREFIX + id, NOTIFICATION_ID)
+        manager.cancel(MIRROR_SUMMARY_TAG_PREFIX + id, NOTIFICATION_ID)
     }
 
     /** Whether the adapter mirrors the activity [id] of [record]: it asks, a phone offers it, and no one said no. */
@@ -229,12 +249,14 @@ internal class AndroidAdapter(
      */
     internal fun mirrorDismissed(id: String) {
         if (!validId(id)) invalid()
+        // The summary that the phone keeps goes with the mirror that the person dismissed.
+        manager.cancel(MIRROR_SUMMARY_TAG_PREFIX + id, NOTIFICATION_ID)
         keepDismissedMirrors { dismissed, stored -> if (id in stored) dismissed + id else dismissed }
     }
 
     /** Removes the mirror of an activity whose own notification a person dismissed. */
     internal fun activityDismissed(id: String) {
-        if (validId(id)) manager.cancel(MIRROR_TAG_PREFIX + id, NOTIFICATION_ID)
+        if (validId(id)) cancelMirror(id)
     }
 
     private fun dismissedMirrors(): Set<String> = preferences.getStringSet(DISMISSED_MIRRORS_KEY, null) ?: emptySet()
@@ -248,14 +270,14 @@ internal class AndroidAdapter(
     }
 
     private fun forgetMirror(id: String) {
-        manager.cancel(MIRROR_TAG_PREFIX + id, NOTIFICATION_ID)
+        cancelMirror(id)
         if (id in dismissedMirrors()) keepDismissedMirrors { dismissed, _ -> dismissed - id }
     }
 
     /**
      * Removes the mirrors among [entries] whose activity Android does not list, once the listing's grace has
      * passed since the mirror's post: an activity's notification may go without the adapter, as a stopped
-     * service's does.
+     * service's does. A summary goes with its mirror, and alone once its own grace has passed.
      */
     private fun sweepMirrors(entries: Array<StatusBarNotification>) {
         val listed = entries.mapNotNullTo(mutableSetOf()) { entry ->
@@ -263,12 +285,20 @@ internal class AndroidAdapter(
             else if (isForegroundEntry(entry)) recordIdOf(entry) else null
         }
         val now = System.currentTimeMillis()
+        val kept = mutableSetOf<String>()
         for (entry in entries) {
-            val id = entry.tag?.takeIf { entry.id == NOTIFICATION_ID && it.startsWith(MIRROR_TAG_PREFIX) }
-                ?.removePrefix(MIRROR_TAG_PREFIX) ?: continue
-            if (id !in listed && now - entry.postTime >= listingGrace) manager.cancel(entry.tag, NOTIFICATION_ID)
+            val id = idUnder(entry, MIRROR_TAG_PREFIX) ?: continue
+            if (id !in listed && now - entry.postTime >= listingGrace) manager.cancel(entry.tag, NOTIFICATION_ID) else kept += id
+        }
+        for (entry in entries) {
+            val id = idUnder(entry, MIRROR_SUMMARY_TAG_PREFIX) ?: continue
+            if (id !in kept && now - entry.postTime >= listingGrace) manager.cancel(entry.tag, NOTIFICATION_ID)
         }
     }
+
+    /** The id of an adapter's notification [entry] whose tag starts with [prefix]. */
+    private fun idUnder(entry: StatusBarNotification, prefix: String): String? =
+        entry.tag?.takeIf { entry.id == NOTIFICATION_ID && it.startsWith(prefix) }?.removePrefix(prefix)
 
     /**
      * Posts [notification] under [tag] and [id]. A watch shows the icon of an Ongoing Activity until its

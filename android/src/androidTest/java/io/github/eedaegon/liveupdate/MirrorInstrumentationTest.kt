@@ -53,6 +53,15 @@ class MirrorInstrumentationTest {
     private fun mirror(id: String): StatusBarNotification? =
         manager.activeNotifications.firstOrNull { it.tag == MIRROR_TAG + id && it.id == Device.NOTIFICATION_ID }
 
+    /**
+     * Waits before an update: a mirrored activity is two posts a revision, and three at its start with the summary
+     * of the mirror's group, which pull Android's average toward the five a second above which it drops updates.
+     */
+    private fun paceMirrorUpdate() = Thread.sleep(2_000)
+
+    private fun summary(id: String): StatusBarNotification? =
+        manager.activeNotifications.firstOrNull { it.tag == SUMMARY_TAG + id && it.id == Device.NOTIFICATION_ID }
+
     private fun waitForMirror(id: String, revision: Long = 0): Notification {
         Device.waitUntil("the mirror of $id at revision $revision") {
             mirror(id)?.notification?.extras?.getString(Notification.EXTRA_TEXT) != null &&
@@ -97,15 +106,49 @@ class MirrorInstrumentationTest {
     fun aRevisionThatAlertsAlertsThroughTheMirrorAlone() {
         adapter.post(record("ride", mirrored = true))
         waitForMirror("ride")
-        Device.paceUpdate()
+        paceMirrorUpdate()
         adapter.post(record("ride", mirrored = true, revision = 1, alert = true))
         val own = Device.waitForShown("ride", revision = 1)
         val mirror = waitForMirror("ride", revision = 1)
         assertEquals(Device.CHANNEL_ID, own.channelId)
         assertEquals(ALERT_CHANNEL, mirror.channelId)
-        Device.paceUpdate()
+        paceMirrorUpdate()
         adapter.post(record("ride", mirrored = true, revision = 2))
         assertEquals(MIRROR_CHANNEL, waitForMirror("ride", revision = 2).channelId)
+    }
+
+    // LU-MIRROR-8
+    @Test
+    fun aRevisionThatAlertsReachesTheWatchOnce() {
+        adapter.post(record("ride", mirrored = true))
+        val mirror = waitForMirror("ride")
+        // A quiet revision stays quiet, whatever a person makes of the mirror's channel.
+        assertTrue(mirror.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        // A child without a summary is grouped again by Android, a post that a bridge sends as a second alert.
+        Device.waitUntil("the mirror's group has a summary") { summary("ride") != null }
+        val first = checkNotNull(summary("ride"))
+        assertTrue(first.postTime <= checkNotNull(mirror("ride")).postTime)
+        val group = first.notification
+        assertTrue(group.flags and Notification.FLAG_GROUP_SUMMARY != 0)
+        assertTrue(group.flags and Notification.FLAG_LOCAL_ONLY != 0)
+        assertEquals(0, group.flags and Notification.FLAG_ONGOING_EVENT)
+        assertEquals(mirror.group, group.group)
+        assertEquals(MIRROR_CHANNEL, group.channelId)
+        assertEquals(Notification.GROUP_ALERT_CHILDREN, group.groupAlertBehavior)
+
+        paceMirrorUpdate()
+        adapter.post(record("ride", mirrored = true, revision = 1, alert = true))
+        // Android does not alert an alert-once update, and a bridge mutes it on the watch too.
+        assertEquals(0, waitForMirror("ride", revision = 1).flags and Notification.FLAG_ONLY_ALERT_ONCE)
+        // A revision that alerts posts the summary again, before the mirror: a listing may lag behind a cancel.
+        assertTrue(checkNotNull(summary("ride")).postTime > first.postTime)
+        // Past the delay after which Android groups a lone child again.
+        Thread.sleep(5_000)
+        assertNull(mirror("ride")?.overrideGroupKey)
+        assertEquals(1L, checkNotNull(mirror("ride")).notification.extras.getLong(MIRROR_REVISION, -1))
+
+        adapter.cancel("ride")
+        Device.waitUntil("the summary goes with the mirror") { mirror("ride") == null && summary("ride") == null }
     }
 
     // LU-MIRROR-5
@@ -114,29 +157,29 @@ class MirrorInstrumentationTest {
         adapter.post(record("ride", mirrored = true))
         waitForMirror("ride")
         // An update without it takes it away, and one with it brings it back.
-        Device.paceUpdate()
+        paceMirrorUpdate()
         adapter.post(record("ride", mirrored = false, revision = 1))
         Device.waitForShown("ride", revision = 1)
-        Device.waitUntil("the mirror is gone") { mirror("ride") == null }
-        Device.paceUpdate()
+        Device.waitUntil("the mirror is gone") { mirror("ride") == null && summary("ride") == null }
+        paceMirrorUpdate()
         val live = record("ride", mirrored = true, revision = 2)
         adapter.post(live)
         waitForMirror("ride", revision = 2)
 
         // The last content: on the mirror too, not ongoing, and gone at the same time.
-        Device.paceUpdate()
+        paceMirrorUpdate()
         adapter.post(ended(live, System.currentTimeMillis() + 60_000))
         Device.waitUntil("the mirror is the last content") {
             mirror("ride")?.notification?.let { it.flags and Notification.FLAG_ONGOING_EVENT == 0 && it.timeoutAfter > 0 } == true
         }
         adapter.post(ended(live, System.currentTimeMillis() - 1))
         Device.waitForGone("ride")
-        Device.waitUntil("the mirror is gone with it") { mirror("ride") == null }
+        Device.waitUntil("the mirror is gone with it") { mirror("ride") == null && summary("ride") == null }
 
         adapter.post(record("other", mirrored = true))
         waitForMirror("other")
         adapter.cancel("other")
-        Device.waitUntil("a cancel takes the mirror") { mirror("other") == null }
+        Device.waitUntil("a cancel takes the mirror") { mirror("other") == null && summary("other") == null }
     }
 
     // LU-MIRROR-5
@@ -148,7 +191,7 @@ class MirrorInstrumentationTest {
         waitForMirror("swiped")
         manager.cancel(Device.TAG_PREFIX + "swiped", Device.NOTIFICATION_ID)
         checkNotNull(own.deleteIntent).send()
-        Device.waitUntil("the mirror of a dismissed activity is gone") { mirror("swiped") == null }
+        Device.waitUntil("the mirror of a dismissed activity is gone") { mirror("swiped") == null && summary("swiped") == null }
 
         // A notification that went without a word, as a stopped service's does: the next observation finds the
         // mirror alone, once Android had the time to list the activity.
@@ -159,7 +202,18 @@ class MirrorInstrumentationTest {
         manager.cancel(Device.TAG_PREFIX + "stopped", Device.NOTIFICATION_ID)
         Device.waitForGone("stopped")
         prompt.observe()
-        Device.waitUntil("an observation takes the mirror left alone") { mirror("stopped") == null }
+        Device.waitUntil("an observation takes the mirror left alone") { mirror("stopped") == null && summary("stopped") == null }
+
+        // A mirror that went without a word leaves its summary alone, beside an activity that Android still lists.
+        prompt.post(record("lone", mirrored = true))
+        waitForMirror("lone")
+        Device.waitUntil("the mirror's group has a summary") { summary("lone") != null }
+        manager.cancel(MIRROR_TAG + "lone", Device.NOTIFICATION_ID)
+        Device.waitUntil("the mirror is gone") { mirror("lone") == null }
+        prompt.observe()
+        Device.waitUntil("an observation takes the summary left alone") { summary("lone") == null }
+        Device.waitForShown("lone")
+        prompt.cancel("lone")
     }
 
     // LU-MIRROR-7
@@ -174,7 +228,7 @@ class MirrorInstrumentationTest {
             manager.activeNotifications.firstOrNull { it.tag == null && it.id == LiveUpdateForeground.NOTIFICATION_ID }
                 ?.notification?.let { it.flags and Notification.FLAG_LOCAL_ONLY != 0 } == true
         }
-        Device.paceUpdate()
+        paceMirrorUpdate()
         adapter.post(JSONObject(held.toString()).put("snapshot", record("held", mirrored = true, revision = 1).getJSONObject("snapshot")))
         waitForMirror("held", revision = 1)
         adapter.cancel("held")
@@ -206,10 +260,11 @@ class MirrorInstrumentationTest {
         // As a swipe on the watch does, through the bridge: the phone's mirror is cancelled, and its intent sent.
         manager.cancel(MIRROR_TAG + "ride", Device.NOTIFICATION_ID)
         checkNotNull(mirror.deleteIntent).send()
-        Device.waitUntil("the dismissal is kept") {
-            context.getSharedPreferences(Device.PREFERENCES, 0).getStringSet(DISMISSED_MIRRORS, null)?.contains("ride") == true
+        Device.waitUntil("the dismissal is kept, and the summary gone") {
+            summary("ride") == null &&
+                context.getSharedPreferences(Device.PREFERENCES, 0).getStringSet(DISMISSED_MIRRORS, null)?.contains("ride") == true
         }
-        Device.paceUpdate()
+        paceMirrorUpdate()
         adapter.post(record("ride", mirrored = true, revision = 1))
         val own = Device.waitForShown("ride", revision = 1)
         Thread.sleep(1_000)
@@ -231,5 +286,6 @@ class MirrorInstrumentationTest {
         const val ALERT_CHANNEL = "liveupdate-rs.alerts.v1"
         const val MIRROR_REVISION = "io.github.1eedaegon.liveupdate.mirrorRevision"
         const val DISMISSED_MIRRORS = "mirrorsDismissed"
+        const val SUMMARY_TAG = "liveupdate-rs-watch-group:"
     }
 }

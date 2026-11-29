@@ -28,6 +28,15 @@ icons, color, actions and content intent. It differs from the activity's notific
 - It has no record extra: the bridge carries the extras to the watch.
 - Its delete intent is the mirror's (`liveupdate://mirror/<id>`), and none for the last content.
 - It is in the group `liveupdate-rs-watch:<id>`, so that Android does not bundle it with the activity.
+  The group has a summary under the tag `liveupdate-rs-watch-group:<id>`, on the mirror's channel,
+  local-only and alerting by its children. The adapter posts it before the mirror when Android does not
+  list it, and on every revision that alerts, since a listing may still show a summary whose cancel is on
+  its way. A quiet revision posts none: Android drops an application's updates above about five a
+  second. Without a summary Android groups the lone child again after a delay and posts it again, and
+  the bridge sends that post as a second alert. Every removal of the mirror removes
+  the summary too. An observation removes a summary with the mirror it sweeps, and one whose mirror is gone.
+- A revision that alerts is not alert-once: Android does not alert an alert-once update, and the bridge
+  mutes it on the watch. A quiet revision is, so it stays quiet if a person raises the mirror's channel.
 - Its channel is the mirror's, `liveupdate-rs.watch.v1`, at importance MIN: quiet on the phone and on
   the watch.
 - A revision that alerts goes on the alerting channel at HIGH, so the watch vibrates. The mirror alerts
