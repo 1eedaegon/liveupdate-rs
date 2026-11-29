@@ -686,7 +686,8 @@ notifications out, except that Live Updates may be bridged, depending on the Wea
 maker. Galaxy Wearable did not bridge it to a Galaxy Watch4 on Wear OS 6: it dropped the activity as
 ongoing, although the app was allowed for the watch and the phone's screen was off. The last content
 after an end is not ongoing, so it goes through the bridge like any other notification. `local_only`
-keeps an activity off a watch whose bridge would take it.
+keeps an activity off a watch whose bridge would take it, where the bridge honors it: Galaxy Wearable
+sent a local-only notification that was not ongoing to a Galaxy Watch4.
 
 `watch_mirror: true` shows a phone's activity on the watch anyway. The AAR posts a second notification
 beside the activity, the mirror, which is not ongoing, so the bridge takes it:
@@ -696,9 +697,17 @@ beside the activity, the mirror, which is not ongoing, so the bridge takes it:
   runs the action on the phone.
 - The phone lists it too, quietly: on its own channel, "Live updates on a watch", at the lowest
   importance. One UI shows it collapsed to one line in the silent section.
-- An ordinary update changes it in place without a sound. A revision with `alert: true` alerts through
-  the mirror alone, so the phone and the watch alert once each. A phone cannot keep a notification
-  quiet and have the watch vibrate for it: the bridge mutes what the phone mutes.
+- A revision with `alert: true` alerts through the mirror alone, so the phone and the watch alert once
+  each. A phone cannot keep a notification quiet and have the watch vibrate for it: the bridge mutes
+  what the phone mutes.
+- An ordinary update changes the phone's mirror without a sound, but Galaxy Wearable holds it back
+  (`ALERT_MUTE`): for a Galaxy Watch4 it did not send a quiet update to 60%, and sent the next revision
+  that alerted. The watch's card gets the start and every revision with `alert: true`.
+- The mirror's group has a summary of its own, local-only, so that Android does not group the mirror
+  again and post it a second time, which a watch would vibrate for twice. Galaxy Wearable sends the
+  summary too, and the watch shows one card for the two.
+- A mirrored activity is two posts a revision, and three at its start and on a revision that alerts.
+  Android drops an application's updates above about five a second.
 - The activity's own notification is local-only meanwhile, so a watch that bridges Live Updates shows
   one card.
 - The last content of an end is the mirror's too, and goes at the same time. An update without the

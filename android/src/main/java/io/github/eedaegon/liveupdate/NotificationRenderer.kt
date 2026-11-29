@@ -20,6 +20,8 @@ internal const val RECORD_EXTRA = "io.github.1eedaegon.liveupdate.record"
 /** The revision that a mirror shows: it carries no receipt, which the watch's bridge would carry too. */
 internal const val MIRROR_REVISION_EXTRA = "io.github.1eedaegon.liveupdate.mirrorRevision"
 internal const val MIRROR_TAG_PREFIX = "liveupdate-rs-watch:"
+/** The tag of the summary of a mirror's group, which the phone keeps. */
+internal const val MIRROR_SUMMARY_TAG_PREFIX = "liveupdate-rs-watch-group:"
 
 private const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
 private const val MAX_TIMESTAMP = 8_640_000_000_000_000L
@@ -70,6 +72,25 @@ internal class NotificationRenderer(
      */
     fun mirror(record: JSONObject, alertChannelId: String?, mirrorChannelId: String): Notification =
         render(record, alertChannelId, System.currentTimeMillis(), mirrorChannelId, mirrored = true)
+
+    /**
+     * The summary of [mirror]'s group, on [mirrorChannelId]: Android groups a child without one again, after a
+     * delay, and a bridge sends that post as a second alert. It never alerts. It is local-only, which Galaxy
+     * Wearable ignores: the watch shows the group as one card.
+     */
+    fun mirrorSummary(mirror: Notification, mirrorChannelId: String): Notification =
+        Notification.Builder(application, mirrorChannelId)
+            .setSmallIcon(mirror.smallIcon)
+            .setContentTitle(mirror.extras.getCharSequence(Notification.EXTRA_TITLE))
+            .setColor(mirror.color)
+            .setVisibility(mirror.visibility)
+            .setShowWhen(false)
+            .setGroup(mirror.group)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+            .setOnlyAlertOnce(true)
+            .setLocalOnly(true)
+            .build()
 
     /** [mirrored] says that the adapter mirrors the activity: its own notification is then the phone's alone. */
     private fun render(
