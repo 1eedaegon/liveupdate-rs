@@ -31,6 +31,18 @@ Classic was worn. It is in no commit.
 - A notification in an explicit group is bridged. A promoted notification in an explicit group stays
   promoted.
 
+On 2026-11-29 the consumer application's mirror was posted on the S23 with the Watch4 worn:
+
+- A mirror that was a group's only child, without a summary, vibrated the watch twice for one revision
+  that alerted. About three seconds after the post, Android 16 grouped it again
+  (`GroupHelper.onNotificationPostedWithDelay`) and posted it again, and the bridge sent that post too.
+  With a summary of its own group, posted before it, the revision vibrated the watch once.
+- The bridge does not honor `FLAG_LOCAL_ONLY`: it sent the local-only summary (`mute:true`). The watch
+  showed the summary and the mirror as one card.
+- A quiet update of a mirror already on the watch (importance MIN, no alert) is held back:
+  `pending:ALERT_MUTE`, with or without `FLAG_ONLY_ALERT_ONCE`. It was not sent until the next revision
+  that alerted. A new post at MIN is sent (`mute:true`), and a revision that alerts is sent and vibrates.
+
 ## Goal
 
 A phone application can show its activity on a paired watch through the bridge that the watch already
