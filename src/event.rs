@@ -50,6 +50,47 @@ pub enum EventKind {
     Unknown,
 }
 
+impl EventKind {
+    /// A tap on the action `action_id`.
+    #[must_use]
+    pub fn action(action_id: impl Into<String>) -> Self {
+        Self::Action {
+            action_id: action_id.into(),
+        }
+    }
+
+    /// An opening of the application, by the action `action_id` or, without one, by the content.
+    #[must_use]
+    pub fn opened(action_id: Option<String>) -> Self {
+        Self::Opened { action_id }
+    }
+
+    /// A tap on the action `action_id` that the application's own component took.
+    #[must_use]
+    pub fn handled(action_id: impl Into<String>) -> Self {
+        Self::Handled {
+            action_id: action_id.into(),
+        }
+    }
+
+    /// What a push of `command` for `activity_key` did: the snapshot's revision, none for an end,
+    /// and the code of a refusal, none when it did what it asked.
+    #[must_use]
+    pub fn pushed(
+        command: impl Into<String>,
+        activity_key: impl Into<String>,
+        revision: Option<u64>,
+        code: Option<ErrorCode>,
+    ) -> Self {
+        Self::Pushed {
+            command: command.into(),
+            activity_key: activity_key.into(),
+            revision,
+            code,
+        }
+    }
+}
+
 /// One sequenced event produced by Android. A later adapter may say more of it: what this version
 /// does not know is not read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

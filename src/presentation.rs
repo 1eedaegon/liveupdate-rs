@@ -68,6 +68,18 @@ pub enum IconSource {
 }
 
 impl IconSource {
+    /// The drawable or mipmap resource `name` of the host application.
+    #[must_use]
+    pub fn resource(name: impl Into<String>) -> Self {
+        Self::Resource(name.into())
+    }
+
+    /// The file at `path`, relative to the host application's private files directory.
+    #[must_use]
+    pub fn app_file(path: impl Into<String>) -> Self {
+        Self::AppFile(path.into())
+    }
+
     /// Checks that the resource name or app-private relative path is safe and bounded.
     pub fn validate(&self) -> Result<()> {
         match self {
@@ -522,6 +534,36 @@ pub enum MetricValue {
 }
 
 impl MetricValue {
+    /// An integer `value`, with a short `unit` or none.
+    #[must_use]
+    pub fn integer(value: i32, unit: Option<String>) -> Self {
+        Self::Integer { value, unit }
+    }
+
+    /// A decimal `value`, with a short `unit` or none.
+    #[must_use]
+    pub fn decimal(value: f64, unit: Option<String>) -> Self {
+        Self::Decimal { value, unit }
+    }
+
+    /// A fixed short `text`.
+    #[must_use]
+    pub fn text(text: impl Into<String>) -> Self {
+        Self::Text(text.into())
+    }
+
+    /// A stopwatch that runs from `started_at`, in Unix milliseconds.
+    #[must_use]
+    pub fn stopwatch(started_at: u64) -> Self {
+        Self::Stopwatch { started_at }
+    }
+
+    /// A countdown that runs to `ends_at`, in Unix milliseconds.
+    #[must_use]
+    pub fn countdown(ends_at: u64) -> Self {
+        Self::Countdown { ends_at }
+    }
+
     fn validate(&self) -> Result<()> {
         match self {
             Self::Integer { unit, .. } => validate_unit(unit.as_deref()),
@@ -643,6 +685,30 @@ pub enum PresentationStyle {
 }
 
 impl PresentationStyle {
+    /// Expanded long text.
+    #[must_use]
+    pub fn big_text(style: BigTextStyle) -> Self {
+        Self::BigText(style)
+    }
+
+    /// A rich progress track.
+    #[must_use]
+    pub fn progress(style: ProgressStyle) -> Self {
+        Self::Progress(style)
+    }
+
+    /// An up or down chronometer.
+    #[must_use]
+    pub fn timer(style: TimerStyle) -> Self {
+        Self::Timer(style)
+    }
+
+    /// Up to three live metrics.
+    #[must_use]
+    pub fn metric(style: MetricStyle) -> Self {
+        Self::Metric(style)
+    }
+
     fn validate(&self) -> Result<()> {
         match self {
             Self::Standard => Ok(()),

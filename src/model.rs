@@ -298,6 +298,12 @@ pub enum EndPolicy {
 }
 
 impl EndPolicy {
+    /// Keep the last content until `at`, in Unix milliseconds.
+    #[must_use]
+    pub fn after(at: u64) -> Self {
+        Self::After { at }
+    }
+
     pub(crate) fn validate(self) -> Result<()> {
         if matches!(self, Self::After { at } if at > MAX_TIMESTAMP) {
             return Err(Error::invalid());
@@ -322,6 +328,14 @@ pub enum NextCheck {
     At(u64),
     /// Nothing is due until an operation or an event.
     Never,
+}
+
+impl NextCheck {
+    /// Ask again at `at`, in Unix milliseconds.
+    #[must_use]
+    pub fn at(at: u64) -> Self {
+        Self::At(at)
+    }
 }
 
 /// Lifecycle state observed for a live update.
