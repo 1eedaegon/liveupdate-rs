@@ -11,11 +11,12 @@
 //! other backends, so the core does not expose a backend discriminator.
 //!
 //! A later minor version may add members to the structs, variants to the enums and fields to the
-//! variants. None of them breaks code that builds its values on the constructors
+//! variants that have named fields. None of them breaks code that builds its values on the constructors
 //! ([`StartRequest::new`], [`Snapshot::new`], [`AndroidPresentation::new`], those of the styles and
 //! those of the variants, such as [`EndPolicy::after`]) and the `with_*` setters, matches the enums
-//! with a `_` arm and a variant with fields with `..`: the structs, the enums and those variants are
-//! `#[non_exhaustive]`.
+//! with a `_` arm and a variant with named fields with `..`: the structs, the enums and those
+//! variants are `#[non_exhaustive]`. A newtype variant, such as `PresentationStyle::Progress(style)`,
+//! is built and matched as it is.
 //!
 //! ```compile_fail
 //! use liveupdate::Backend;

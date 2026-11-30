@@ -326,7 +326,6 @@ pub enum NextCheck {
     Soon,
     /// The earliest stale time or start time ahead, in Unix milliseconds. A time that has passed
     /// means now.
-    #[non_exhaustive]
     At(u64),
     /// Nothing is due until an operation or an event.
     Never,

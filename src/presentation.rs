@@ -62,10 +62,8 @@ pub enum SemanticStyle {
 #[non_exhaustive]
 pub enum IconSource {
     /// A drawable or mipmap resource name in the host application.
-    #[non_exhaustive]
     Resource(String),
     /// A relative path below the host application's private files directory.
-    #[non_exhaustive]
     AppFile(String),
 }
 
@@ -520,7 +518,6 @@ pub enum MetricValue {
         unit: Option<String>,
     },
     /// Fixed short text.
-    #[non_exhaustive]
     Text(String),
     /// Running stopwatch from a Unix timestamp in milliseconds.
     #[non_exhaustive]
@@ -682,16 +679,12 @@ pub enum PresentationStyle {
     /// Android's standard notification template.
     Standard,
     /// Expanded long text.
-    #[non_exhaustive]
     BigText(BigTextStyle),
     /// Rich progress track.
-    #[non_exhaustive]
     Progress(ProgressStyle),
     /// Up or down chronometer.
-    #[non_exhaustive]
     Timer(TimerStyle),
     /// Up to three live metrics.
-    #[non_exhaustive]
     Metric(MetricStyle),
 }
 
