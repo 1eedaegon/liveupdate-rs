@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.12.3 - 2026-11-30
+
+- ci: the Rust job formats the consumer application's library (`0455b5b`)
+- chore: git hooks format a commit and check a push, and the dev shell turns them on (`9568cdf`)
+- chore: a contribution guide, a code of conduct, a security policy and templates for issues and pull requests (`d1132e0`)
+- style: the consumer application's library as rustfmt formats it (`05165c3`)
+- chore: the pre-push hook checks the pushed commit, not the working tree (`31c0e33`)
+- docs: a mirrored activity's last content is its own alone, which a watch shows as one card (`73aa501`)
+- test: the end of a mirrored activity leaves its own last content alone, not local-only (`ac07113`)
+- fix: an end removes the mirror, and the activity's own last content is no longer local-only (`66644c9`)
+
 ## 0.12.2 - 2026-11-29
 
 - docs: a revision of the mirror that alerts vibrates a watch once (`473c656`)
