@@ -1,0 +1,32 @@
+# Weekly updates of the dependencies, grouped by ecosystem. A `chore(deps)` subject releases nothing by itself.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directories: [/, /android/native-test]
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
