@@ -95,7 +95,7 @@ fn every_public_enum_may_gain_a_variant() {
     }
     fn icon_source(value: &IconSource) -> u8 {
         match value {
-            IconSource::Resource(_) | IconSource::AppFile(_) => 1,
+            IconSource::Resource { .. } | IconSource::AppFile { .. } => 1,
             _ => 0,
         }
     }
@@ -103,7 +103,7 @@ fn every_public_enum_may_gain_a_variant() {
         match value {
             MetricValue::Integer { .. }
             | MetricValue::Decimal { .. }
-            | MetricValue::Text(_)
+            | MetricValue::Text { .. }
             | MetricValue::Stopwatch { .. }
             | MetricValue::Countdown { .. } => 1,
             _ => 0,
@@ -112,10 +112,10 @@ fn every_public_enum_may_gain_a_variant() {
     fn presentation_style(value: &PresentationStyle) -> u8 {
         match value {
             PresentationStyle::Standard
-            | PresentationStyle::BigText(_)
-            | PresentationStyle::Progress(_)
-            | PresentationStyle::Timer(_)
-            | PresentationStyle::Metric(_) => 1,
+            | PresentationStyle::BigText { .. }
+            | PresentationStyle::Progress { .. }
+            | PresentationStyle::Timer { .. }
+            | PresentationStyle::Metric { .. } => 1,
             _ => 0,
         }
     }
@@ -149,13 +149,13 @@ fn every_public_enum_may_gain_a_variant() {
     }
     fn next_check(value: NextCheck) -> u8 {
         match value {
-            NextCheck::Now | NextCheck::Soon | NextCheck::At(_) | NextCheck::Never => 1,
+            NextCheck::Now | NextCheck::Soon | NextCheck::At { .. } | NextCheck::Never => 1,
             _ => 0,
         }
     }
     fn payload(value: &Payload) -> u8 {
         match value {
-            Payload::Start(_) | Payload::Update { .. } | Payload::End { .. } => 1,
+            Payload::Start { .. } | Payload::Update { .. } | Payload::End { .. } => 1,
             _ => 0,
         }
     }
@@ -168,13 +168,13 @@ fn every_public_enum_may_gain_a_variant() {
     assert_eq!(visibility(Visibility::Secret), 1);
     assert_eq!(promotion_state(PromotionState::Unknown), 1);
     assert_eq!(semantic_style(SemanticStyle::Danger), 1);
-    assert_eq!(icon_source(&IconSource::Resource("icon".into())), 1);
-    assert_eq!(metric_value(&MetricValue::Text("text".into())), 1);
+    assert_eq!(icon_source(&IconSource::resource("icon")), 1);
+    assert_eq!(metric_value(&MetricValue::text("text")), 1);
     assert_eq!(presentation_style(&PresentationStyle::Standard), 1);
     assert_eq!(template(Template::Metric), 1);
     assert_eq!(placement(Placement::Foreground), 1);
-    assert_eq!(end_policy(EndPolicy::After { at: 1 }), 1);
-    assert_eq!(next_check(NextCheck::At(1)), 1);
+    assert_eq!(end_policy(EndPolicy::after(1)), 1);
+    assert_eq!(next_check(NextCheck::at(1)), 1);
     assert_eq!(target_kind(TargetKind::ForegroundService), 1);
     assert_eq!(payload(&Payload::end("ride", EndPolicy::Immediate)), 1);
 }
@@ -184,6 +184,7 @@ fn every_public_enum_may_gain_a_variant() {
 fn no_public_enum_of_the_crate_is_closed() {
     let sources = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut enums = 0;
+    let mut variants = 0;
     for entry in std::fs::read_dir(sources).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_none_or(|extension| extension != "rs") {
@@ -208,10 +209,173 @@ fn no_public_enum_of_the_crate_is_closed() {
                 })
                 .any(|above| above.trim() == "#[non_exhaustive]");
             assert!(open, "{}: {line} is not #[non_exhaustive]", path.display());
+
+            // Each variant with fields, up to the enum's closing brace, has the attribute too.
+            let body: Vec<&str> = lines[index + 1..]
+                .iter()
+                .copied()
+                .take_while(|variant| !variant.starts_with('}'))
+                .collect();
+            for (at, variant) in body.iter().enumerate() {
+                let Some(name) = variant.strip_prefix("    ").and_then(|rest| {
+                    let name = rest.split(['(', ' ']).next()?;
+                    (name.starts_with(char::is_uppercase)
+                        && (rest.ends_with('{') || rest.contains('(')))
+                    .then_some(name)
+                }) else {
+                    continue;
+                };
+                variants += 1;
+                let open = body[..at]
+                    .iter()
+                    .rev()
+                    .take_while(|above| above.starts_with("    #") || above.starts_with("    ///"))
+                    .any(|above| above.trim() == "#[non_exhaustive]");
+                assert!(
+                    open,
+                    "{}: {line} {name} is not #[non_exhaustive]",
+                    path.display()
+                );
+            }
         }
     }
-    // The seventeen that `every_public_enum_may_gain_a_variant` matches.
+    // The seventeen that `every_public_enum_may_gain_a_variant` matches, and their twenty variants
+    // with fields that `a_variant_with_fields_is_built_with_its_constructor_and_matched_with_a_rest`
+    // builds.
     assert_eq!(enums, 17);
+    assert_eq!(variants, 20);
+}
+
+// LU-COMPAT-4
+#[test]
+fn a_variant_with_fields_is_built_with_its_constructor_and_matched_with_a_rest() {
+    let kinds = [
+        EventKind::action("track"),
+        EventKind::opened(Some("track".into())),
+        EventKind::opened(None),
+        EventKind::handled("record"),
+        EventKind::pushed("end", "ride:1", None, Some(ErrorCode::NotFound)),
+    ];
+    let read: Vec<String> = kinds
+        .iter()
+        .map(|kind| match kind {
+            EventKind::Action { action_id, .. } => format!("action {action_id}"),
+            EventKind::Opened { action_id, .. } => format!("opened {action_id:?}"),
+            EventKind::Handled { action_id, .. } => format!("handled {action_id}"),
+            EventKind::Pushed {
+                command,
+                activity_key,
+                revision,
+                code,
+                ..
+            } => format!("pushed {command} {activity_key} {revision:?} {code:?}"),
+            _ => "other".into(),
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            "action track",
+            "opened Some(\"track\")",
+            "opened None",
+            "handled record",
+            "pushed end ride:1 None Some(NotFound)",
+        ]
+    );
+    assert!(matches!(
+        EventKind::pushed("update", "ride:1", Some(3), None),
+        EventKind::Pushed {
+            revision: Some(3),
+            code: None,
+            ..
+        }
+    ));
+
+    assert!(matches!(
+        EndPolicy::after(5),
+        EndPolicy::After { at: 5, .. }
+    ));
+    assert!(matches!(NextCheck::at(6), NextCheck::At { 0: 6, .. }));
+
+    let icons = [
+        IconSource::resource("ic_order"),
+        IconSource::app_file("icons/order.png"),
+    ];
+    assert!(matches!(&icons[0], IconSource::Resource { 0: name, .. } if name == "ic_order"));
+    assert!(matches!(&icons[1], IconSource::AppFile { 0: path, .. } if path == "icons/order.png"));
+
+    let values = [
+        MetricValue::integer(3, None),
+        MetricValue::integer(4, Some("km".into())),
+        MetricValue::decimal(1.5, Some("kg".into())),
+        MetricValue::text("Text"),
+        MetricValue::stopwatch(7),
+        MetricValue::countdown(8),
+    ];
+    let read: Vec<String> = values
+        .iter()
+        .map(|value| match value {
+            MetricValue::Integer { value, unit, .. } => format!("integer {value} {unit:?}"),
+            MetricValue::Decimal { value, unit, .. } => format!("decimal {value} {unit:?}"),
+            MetricValue::Text { 0: text, .. } => format!("text {text}"),
+            MetricValue::Stopwatch { started_at, .. } => format!("stopwatch {started_at}"),
+            MetricValue::Countdown { ends_at, .. } => format!("countdown {ends_at}"),
+            _ => "other".into(),
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            "integer 3 None",
+            "integer 4 Some(\"km\")",
+            "decimal 1.5 Some(\"kg\")",
+            "text Text",
+            "stopwatch 7",
+            "countdown 8",
+        ]
+    );
+
+    let big_text = BigTextStyle::new("Text");
+    let progress = ProgressStyle::new(1, vec![ProgressSegment::new(2)]);
+    let timer = TimerStyle::new(Timer::new(1, 2), true);
+    let metric = MetricStyle::new(vec![Metric::new("Label", MetricValue::text("1"))]);
+    assert!(matches!(
+        PresentationStyle::big_text(big_text.clone()),
+        PresentationStyle::BigText { 0: style, .. } if style == big_text
+    ));
+    assert!(matches!(
+        PresentationStyle::progress(progress.clone()),
+        PresentationStyle::Progress { 0: style, .. } if style == progress
+    ));
+    assert!(matches!(
+        PresentationStyle::timer(timer.clone()),
+        PresentationStyle::Timer { 0: style, .. } if style == timer
+    ));
+    assert!(matches!(
+        PresentationStyle::metric(metric.clone()),
+        PresentationStyle::Metric { 0: style, .. } if style == metric
+    ));
+
+    let request = StartRequest::new(
+        "ride:1",
+        Fallback::Notification,
+        Visibility::Private,
+        Snapshot::new(1, "Ride", "On the way").with_progress(0.5),
+    );
+    assert!(matches!(
+        Payload::start(request.clone()),
+        Payload::Start { 0: start, .. } if start == request
+    ));
+    assert!(matches!(
+        Payload::update("ride:1", request.snapshot.clone()),
+        Payload::Update { activity_key, snapshot, .. }
+            if activity_key == "ride:1" && snapshot == request.snapshot
+    ));
+    assert!(matches!(
+        Payload::end("ride:1", EndPolicy::after(9)),
+        Payload::End { activity_key, policy: EndPolicy::After { at: 9, .. }, .. }
+            if activity_key == "ride:1"
+    ));
 }
 
 // LU-COMPAT-7
@@ -302,9 +466,6 @@ fn every_member_of_a_request_has_a_setter() {
     assert_eq!(snapshot.timer, Some(Timer::new(5, 6)));
     assert_eq!(snapshot.stale_at, Some(7));
     assert_eq!(snapshot.presentation, Some(presentation));
-    // An optional member is taken back with `None`.
-    let plain = snapshot.clone().with_progress(None).with_presentation(None);
-    assert_eq!((plain.progress, plain.presentation), (None, None));
 
     let request = StartRequest::new(
         "delivery:1",
@@ -332,7 +493,7 @@ fn every_member_of_a_request_has_a_setter() {
     let target = ActionTarget::new(TargetKind::Service, "a.B")
         .with_kind(TargetKind::Broadcast)
         .with_component("c.D")
-        .with_action(String::from("e.F"));
+        .with_action("e.F");
     assert_eq!(target.kind, TargetKind::Broadcast);
     assert_eq!(target.component, "c.D");
     assert_eq!(target.action.as_deref(), Some("e.F"));
@@ -342,7 +503,7 @@ fn every_member_of_a_request_has_a_setter() {
         .with_title("Pay")
         .with_icon(icon("pay"))
         .with_authentication_required(true)
-        .with_open_url(String::from("myapp://pay"))
+        .with_open_url("myapp://pay")
         .with_target(target.clone());
     assert_eq!(action.id, "pay");
     assert_eq!(action.title, "Pay");
@@ -353,7 +514,7 @@ fn every_member_of_a_request_has_a_setter() {
 
     let big_text = BigTextStyle::new("Text")
         .with_text("Other text")
-        .with_summary(String::from("Summary"));
+        .with_summary("Summary");
     assert_eq!(big_text.text, "Other text");
     assert_eq!(big_text.summary.as_deref(), Some("Summary"));
 
@@ -416,8 +577,8 @@ fn every_member_of_a_request_has_a_setter() {
     assert_eq!(metrics.critical_metric, Some(0));
 
     let now_bar = SamsungNowBar::default()
-        .with_primary(String::from("Primary"))
-        .with_secondary(String::from("Secondary"));
+        .with_primary("Primary")
+        .with_secondary("Secondary");
     assert_eq!(now_bar.primary.as_deref(), Some("Primary"));
     assert_eq!(now_bar.secondary.as_deref(), Some("Secondary"));
 
@@ -430,17 +591,17 @@ fn every_member_of_a_request_has_a_setter() {
     let style = PresentationStyle::BigText(big_text);
     let presentation = AndroidPresentation::new(PresentationStyle::Standard)
         .with_style(style.clone())
-        .with_short_critical_text(String::from("60%"))
+        .with_short_critical_text("60%")
         .with_large_icon(icon("large"))
         .with_actions([action.clone()])
         .with_samsung_now_bar(now_bar.clone())
         .with_chronometer(timer_style.clone())
-        .with_open_url(String::from("myapp://open"))
+        .with_open_url("myapp://open")
         .with_alert(true)
         .with_public_version(public_version.clone())
         .with_small_icon(icon("small"))
         .with_accent_color(0xff21_96f3)
-        .with_sub_text(String::from("Sub"))
+        .with_sub_text("Sub")
         .with_wear_ongoing_activity(false)
         .with_local_only(true)
         .with_watch_mirror(true);
