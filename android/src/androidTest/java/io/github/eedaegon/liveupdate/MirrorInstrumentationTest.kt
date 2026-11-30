@@ -166,15 +166,17 @@ class MirrorInstrumentationTest {
         adapter.post(live)
         waitForMirror("ride", revision = 2)
 
-        // The last content: on the mirror too, not ongoing, and gone at the same time.
+        // The last content is the activity's own alone, no longer local-only: a bridge that ignores local-only would
+        // show a mirror's last content beside it.
         paceMirrorUpdate()
         adapter.post(ended(live, System.currentTimeMillis() + 60_000))
-        Device.waitUntil("the mirror is the last content") {
-            mirror("ride")?.notification?.let { it.flags and Notification.FLAG_ONGOING_EVENT == 0 && it.timeoutAfter > 0 } == true
+        Device.waitUntil("the last content is the activity's own, and the mirror is gone") {
+            Device.shown("ride")?.notification?.let {
+                it.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_LOCAL_ONLY) == 0 && it.timeoutAfter > 0
+            } == true && mirror("ride") == null && summary("ride") == null
         }
         adapter.post(ended(live, System.currentTimeMillis() - 1))
         Device.waitForGone("ride")
-        Device.waitUntil("the mirror is gone with it") { mirror("ride") == null && summary("ride") == null }
 
         adapter.post(record("other", mirrored = true))
         waitForMirror("other")

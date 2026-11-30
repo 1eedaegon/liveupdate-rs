@@ -286,6 +286,17 @@ fn run(scenario: &str, input: &str) -> Result<Value> {
             let next = mirrored(record.snapshot.revision + 1, progress, alert);
             Ok(brief(&client.update(&record.id, next)?))
         }
+        // The mirrored ride's end, whose last content stays a minute: what a watch shows of it.
+        #[cfg(feature = "mirror")]
+        "mirror-end" => {
+            let Some(record) = live(MIRRORED)? else {
+                return Ok(Value::Null);
+            };
+            Ok(brief(&client.end(
+                &record.id,
+                EndPolicy::After { at: now() + 60_000 },
+            )?))
+        }
         // What the application's server sends for the ride, as `consumer.sh` hands it to the push's receiver.
         #[cfg(feature = "push")]
         "payload" => payload(&input),

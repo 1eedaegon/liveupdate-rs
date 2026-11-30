@@ -327,7 +327,7 @@ push() {
 }
 
 # A ride mirrored to a paired watch: beside its own notification, a mirror that is not ongoing, and the activity's
-# own is the phone's alone.
+# own is the phone's alone until its end.
 mirror_check() {
   [ "$(cat "$out/mirror" 2>/dev/null)" = true ] || { echo "mirror: not in this build"; return 0; }
   [ "$watch" = 1 ] && { echo "mirror: not checked, a watch posts none"; return 0; }
@@ -344,10 +344,13 @@ mirror_check() {
   sleep 1
   device exec-out screencap -p >"$out/mirror-shade.png" 2>/dev/null || true
   device shell cmd statusbar collapse >/dev/null 2>&1 || true
-  ended=$(scenario end)
-  [ "$(field "$ended" "len(a['ok'])")" = 1 ] || fail "mirror end: $ended"
-  wait_for "the mirror is gone with its activity" '! dump | grep -q "tag=liveupdate-rs-watch:$mirrored "'
-  echo "mirror: beside the activity, not ongoing, the activity's own local-only, and gone with it"
+  # The end, whose last content stays a minute: the activity's own alone, which any bridge takes.
+  ended=$(scenario mirror-end)
+  [ "$(field "$ended" "a['ok']['state']")" = ended ] || fail "mirror end: $ended"
+  wait_for "the last content is the activity's own alone, not local-only" \
+    'now=$(dump) && ! printf "%s\n" "$now" | grep -q "tag=liveupdate-rs-watch[^ ]*:$mirrored " &&
+      record "$now" "$mirrored" | grep -m1 "flags=" | grep -qv LOCAL_ONLY'
+  echo "mirror: beside the activity, not ongoing, the activity's own local-only until its end, whose last content is its own alone"
 }
 
 # The `pushed` events that the application logged since $since, seconds of the device's clock.
