@@ -36,8 +36,8 @@ fn delivery_progress(progress: u32, icon: &IconSource) -> ProgressStyle {
 
 /// Schema-v2 content for Android's rich progress presentation.
 fn delivery_snapshot(revision: u64, progress: u32, status: &str) -> Snapshot {
-    let icon = IconSource::resource("liveupdate_status");
-    let style = PresentationStyle::progress(delivery_progress(progress, &icon));
+    let icon = IconSource::Resource("liveupdate_status".into());
+    let style = PresentationStyle::Progress(delivery_progress(progress, &icon));
     Snapshot::new(revision, "Mochi's snack delivery", status).with_presentation(
         AndroidPresentation::new(style)
             .with_short_critical_text(format!("{progress}%"))

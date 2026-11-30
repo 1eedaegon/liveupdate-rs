@@ -67,7 +67,7 @@ fn the_primary_example_uses_the_rich_schema() {
         "StartRequest::new(",
         "Snapshot::new(",
         ".with_presentation(",
-        "PresentationStyle::progress(",
+        "PresentationStyle::Progress(",
         "ProgressSegment::new(",
         "NotificationAction::new(",
     ] {
@@ -150,10 +150,10 @@ fn the_docs_state_what_an_app_must_know() {
     // Each feature, with the name a caller writes.
     for feature in [
         "`PresentationStyle::Standard`",
-        "`PresentationStyle::big_text(",
-        "`PresentationStyle::progress(",
-        "`PresentationStyle::timer(",
-        "`PresentationStyle::metric(",
+        "`PresentationStyle::BigText(",
+        "`PresentationStyle::Progress(",
+        "`PresentationStyle::Timer(",
+        "`PresentationStyle::Metric(",
         "`.with_short_critical_text(",
         "`.with_large_icon(",
         "`NotificationAction::new(",

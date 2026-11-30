@@ -40,7 +40,7 @@ dependencies {
 }
 ```
 
-An icon that a presentation names, `IconSource::resource("ic_order")`, is found by its name among the
+An icon that a presentation names, `IconSource::Resource("ic_order".into())`, is found by its name among the
 drawables and then the mipmaps, and nothing in the application's code names it. With resource shrinking
 (`isShrinkResources = true`) the build removes it, and a start that names it fails with `INVALID_INPUT`. Keep
 such icons in `res/raw/keep.xml`:
@@ -109,8 +109,8 @@ fn delivery_progress(progress: u32, icon: &IconSource) -> ProgressStyle {
 
 /// Schema-v2 content for Android's rich progress presentation.
 fn delivery_snapshot(revision: u64, progress: u32, status: &str) -> Snapshot {
-    let icon = IconSource::resource("liveupdate_status");
-    let style = PresentationStyle::progress(delivery_progress(progress, &icon));
+    let icon = IconSource::Resource("liveupdate_status".into());
+    let style = PresentationStyle::Progress(delivery_progress(progress, &icon));
     Snapshot::new(revision, "Mochi's snack delivery", status).with_presentation(
         AndroidPresentation::new(style)
             .with_short_critical_text(format!("{progress}%"))
@@ -179,10 +179,10 @@ member that a later version adds does not break the code.
 | Style | `presentation.style` | Android shows |
 | --- | --- | --- |
 | Standard | `PresentationStyle::Standard` | The title and the status |
-| Long text | `PresentationStyle::big_text(BigTextStyle::new(text))` | Up to 4,000 characters when expanded |
-| Progress | `PresentationStyle::progress(ProgressStyle::new(progress, segments))` | `ProgressStyle` with colored segments, points and start, end and tracker icons from API 36; a plain bar below |
-| Timer | `PresentationStyle::timer(TimerStyle::new(timer, counts_down))` | A clock in the header, down to the end or up from the start |
-| Metrics | `PresentationStyle::metric(MetricStyle::new(metrics))` | One to three typed values (number, text, stopwatch, countdown) from API 37; below it the numbers and the texts as lines under the status, and the first stopwatch or countdown as the clock in the header |
+| Long text | `PresentationStyle::BigText(BigTextStyle::new(text))` | Up to 4,000 characters when expanded |
+| Progress | `PresentationStyle::Progress(ProgressStyle::new(progress, segments))` | `ProgressStyle` with colored segments, points and start, end and tracker icons from API 36; a plain bar below |
+| Timer | `PresentationStyle::Timer(TimerStyle::new(timer, counts_down))` | A clock in the header, down to the end or up from the start |
+| Metrics | `PresentationStyle::Metric(MetricStyle::new(metrics))` | One to three typed values (number, text, stopwatch, countdown) from API 37; below it the numbers and the texts as lines under the status, and the first stopwatch or countdown as the clock in the header |
 
 An update may carry another style than the start's (`Progress` while under way, `BigText` once
 delivered); the record's `template` follows the latest snapshot. Schema v1 keeps its template.
@@ -192,7 +192,7 @@ delivered); the record's `template` follows the latest snapshot. Schema v1 keeps
 | Feature | Setter of `AndroidPresentation` | Notes |
 | --- | --- | --- |
 | Status-chip text | `.with_short_critical_text("60%")` | At most 7 characters; shown on a promoted notification |
-| Large icon | `.with_large_icon(IconSource::resource("ic_order"))` | Or `IconSource::app_file("icons/order.png")` under the app's files: at most 1 MiB and 1,024 pixels a side |
+| Large icon | `.with_large_icon(IconSource::Resource("ic_order".into()))` | Or `IconSource::AppFile("icons/order.png".into())` under the app's files: at most 1 MiB and 1,024 pixels a side |
 | Button that reports a tap | `.with_actions([NotificationAction::new("cancel", "Cancel")])` | Up to three; an `Action` event |
 | Button that opens a screen | `NotificationAction::new("track", "Track").with_open_url("myapp://orders/42/map")` | No event; see [Links](#links) |
 | Button that runs your service or receiver | `NotificationAction::new("record", "Record").with_target(ActionTarget::new(TargetKind::ForegroundService, "com.example.RecorderService"))` | At once, with no screen; a `Handled` event; see [Action targets](#action-targets) |
@@ -201,7 +201,7 @@ delivered); the record's `template` follows the latest snapshot. Schema v1 keeps
 | Clock beside a style | `.with_chronometer(TimerStyle::new(timer, true))` | With any style but `Timer`: a progress bar and a countdown |
 | Revision that alerts | `.with_alert(true)` | Posted on a second, high-importance channel; the next revision without it is quiet again |
 | Lock-screen text | `.with_public_version(PublicVersion::new(title, status))` | What a secure lock screen shows instead; `Visibility::Private` only |
-| Small icon | `.with_small_icon(IconSource::resource("ic_brand"))` | A resource; the AAR's own icon without it |
+| Small icon | `.with_small_icon(IconSource::Resource("ic_brand".into()))` | A resource; the AAR's own icon without it |
 | Accent color | `.with_accent_color(0xff21_96f3)` | ARGB |
 | Header text | `.with_sub_text("Mochi Express")` | At most 64 characters |
 | Samsung Now Bar | `.with_samsung_now_bar(SamsungNowBar::default().with_primary(primary).with_secondary(secondary))` | One UI on API 37 and newer: its two lines take the place of the style there; see [Limits](#limits) |
@@ -240,7 +240,7 @@ receipts, so the answers continue after a restart, and `unknown` is never one of
 | --- | --- | --- |
 | `NextCheck::Now` | A state is known and was not answered yet | Ask now |
 | `NextCheck::Soon` | A post is not listed by Android yet | Ask in about half a second, then a little later each time, and give up after a few |
-| `NextCheck::At { 0: time, .. }` | The earliest stale time or start time ahead, in Unix milliseconds | Set a timer; a time that has passed means now |
+| `NextCheck::At(time)` | The earliest stale time or start time ahead, in Unix milliseconds | Set a timer; a time that has passed means now |
 | `NextCheck::Never` | Nothing is due | Wait for an operation, an event or the app's return to the foreground |
 
 A host asks after its own `start` and `update`, at the time `next_check()` named, and when the app
@@ -708,14 +708,17 @@ beside the activity, the mirror, which is not ongoing, so the bridge takes it:
 
 From 1.0.0 the crate follows semantic versioning for its public Rust API, the JSON of a request and
 of a record, and the AAR it is paired with. A later minor version may add a member to a struct, a
-variant to an enum or a field to a variant. None of them breaks code written as follows:
+variant to an enum or a field to a variant with named fields. None of them breaks code written as
+follows:
 
 - A struct is built with its constructor or its default and the `with_` setters, which is why every
   public struct is `#[non_exhaustive]`. Its members stay public, to read.
 - An enum is matched with a `_` arm: every public enum is `#[non_exhaustive]` too.
-- A variant with fields is built with its enum's constructor, `EndPolicy::after(at)`, and matched with
-  `..`: `EndPolicy::After { at, .. }`, and a tuple variant as `IconSource::Resource { 0: name, .. }`.
-  Every such variant is `#[non_exhaustive]`.
+- A variant with named fields is built with its enum's constructor, `EndPolicy::after(at)`, and
+  matched with `..`: `EndPolicy::After { at, .. }`. Every such variant is `#[non_exhaustive]`.
+- A variant with a single unnamed field is built and matched as it is:
+  `PresentationStyle::Progress(style)`, `IconSource::Resource(name)`. It gains no field: what it
+  wraps may gain members, and another case is another variant.
 
 The minimum supported Rust version is 1.90 (`rust-version` in Cargo.toml). Only a minor version
 raises it.
