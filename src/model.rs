@@ -331,14 +331,6 @@ pub enum NextCheck {
     Never,
 }
 
-impl NextCheck {
-    /// Ask again at `at`, in Unix milliseconds.
-    #[must_use]
-    pub fn at(at: u64) -> Self {
-        Self::At(at)
-    }
-}
-
 /// Lifecycle state observed for a live update.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
