@@ -95,7 +95,7 @@ fn every_public_enum_may_gain_a_variant() {
     }
     fn icon_source(value: &IconSource) -> u8 {
         match value {
-            IconSource::Resource { .. } | IconSource::AppFile { .. } => 1,
+            IconSource::Resource(_) | IconSource::AppFile(_) => 1,
             _ => 0,
         }
     }
@@ -103,7 +103,7 @@ fn every_public_enum_may_gain_a_variant() {
         match value {
             MetricValue::Integer { .. }
             | MetricValue::Decimal { .. }
-            | MetricValue::Text { .. }
+            | MetricValue::Text(_)
             | MetricValue::Stopwatch { .. }
             | MetricValue::Countdown { .. } => 1,
             _ => 0,
@@ -112,10 +112,10 @@ fn every_public_enum_may_gain_a_variant() {
     fn presentation_style(value: &PresentationStyle) -> u8 {
         match value {
             PresentationStyle::Standard
-            | PresentationStyle::BigText { .. }
-            | PresentationStyle::Progress { .. }
-            | PresentationStyle::Timer { .. }
-            | PresentationStyle::Metric { .. } => 1,
+            | PresentationStyle::BigText(_)
+            | PresentationStyle::Progress(_)
+            | PresentationStyle::Timer(_)
+            | PresentationStyle::Metric(_) => 1,
             _ => 0,
         }
     }
@@ -149,13 +149,13 @@ fn every_public_enum_may_gain_a_variant() {
     }
     fn next_check(value: NextCheck) -> u8 {
         match value {
-            NextCheck::Now | NextCheck::Soon | NextCheck::At { .. } | NextCheck::Never => 1,
+            NextCheck::Now | NextCheck::Soon | NextCheck::At(_) | NextCheck::Never => 1,
             _ => 0,
         }
     }
     fn payload(value: &Payload) -> u8 {
         match value {
-            Payload::Start { .. } | Payload::Update { .. } | Payload::End { .. } => 1,
+            Payload::Start(_) | Payload::Update { .. } | Payload::End { .. } => 1,
             _ => 0,
         }
     }
@@ -168,13 +168,13 @@ fn every_public_enum_may_gain_a_variant() {
     assert_eq!(visibility(Visibility::Secret), 1);
     assert_eq!(promotion_state(PromotionState::Unknown), 1);
     assert_eq!(semantic_style(SemanticStyle::Danger), 1);
-    assert_eq!(icon_source(&IconSource::resource("icon")), 1);
-    assert_eq!(metric_value(&MetricValue::text("text")), 1);
+    assert_eq!(icon_source(&IconSource::Resource("icon".into())), 1);
+    assert_eq!(metric_value(&MetricValue::Text("text".into())), 1);
     assert_eq!(presentation_style(&PresentationStyle::Standard), 1);
     assert_eq!(template(Template::Metric), 1);
     assert_eq!(placement(Placement::Foreground), 1);
     assert_eq!(end_policy(EndPolicy::after(1)), 1);
-    assert_eq!(next_check(NextCheck::at(1)), 1);
+    assert_eq!(next_check(NextCheck::At(1)), 1);
     assert_eq!(target_kind(TargetKind::ForegroundService), 1);
     assert_eq!(payload(&Payload::end("ride", EndPolicy::Immediate)), 1);
 }
@@ -184,7 +184,8 @@ fn every_public_enum_may_gain_a_variant() {
 fn no_public_enum_of_the_crate_is_closed() {
     let sources = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut enums = 0;
-    let mut variants = 0;
+    let mut named = 0;
+    let mut newtype = 0;
     for entry in std::fs::read_dir(sources).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_none_or(|extension| extension != "rs") {
@@ -210,7 +211,8 @@ fn no_public_enum_of_the_crate_is_closed() {
                 .any(|above| above.trim() == "#[non_exhaustive]");
             assert!(open, "{}: {line} is not #[non_exhaustive]", path.display());
 
-            // Each variant with fields, up to the enum's closing brace, has the attribute too.
+            // Each variant with named fields, up to the enum's closing brace, has the attribute
+            // too, and a variant with a single unnamed field has not.
             let body: Vec<&str> = lines[index + 1..]
                 .iter()
                 .copied()
@@ -225,25 +227,40 @@ fn no_public_enum_of_the_crate_is_closed() {
                 }) else {
                     continue;
                 };
-                variants += 1;
                 let open = body[..at]
                     .iter()
                     .rev()
                     .take_while(|above| above.starts_with("    #") || above.starts_with("    ///"))
                     .any(|above| above.trim() == "#[non_exhaustive]");
-                assert!(
-                    open,
-                    "{}: {line} {name} is not #[non_exhaustive]",
-                    path.display()
-                );
+                if variant.ends_with('{') {
+                    named += 1;
+                    assert!(
+                        open,
+                        "{}: {line} {name} is not #[non_exhaustive]",
+                        path.display()
+                    );
+                } else {
+                    // A single unnamed field: no comma between the parentheses.
+                    assert!(
+                        !variant.contains(", "),
+                        "{line} {name} has more than one field"
+                    );
+                    newtype += 1;
+                    assert!(
+                        !open,
+                        "{}: {line} {name} is #[non_exhaustive]",
+                        path.display()
+                    );
+                }
             }
         }
     }
-    // The seventeen that `every_public_enum_may_gain_a_variant` matches, and their twenty variants
-    // with fields that `a_variant_with_fields_is_built_with_its_constructor_and_matched_with_a_rest`
-    // builds.
+    // The seventeen that `every_public_enum_may_gain_a_variant` matches, their eleven variants with
+    // named fields that `a_variant_with_fields_is_built_with_its_constructor_and_matched_with_a_rest`
+    // builds, and nine newtype variants.
     assert_eq!(enums, 17);
-    assert_eq!(variants, 20);
+    assert_eq!(named, 11);
+    assert_eq!(newtype, 9);
 }
 
 // LU-COMPAT-4
@@ -295,20 +312,21 @@ fn a_variant_with_fields_is_built_with_its_constructor_and_matched_with_a_rest()
         EndPolicy::after(5),
         EndPolicy::After { at: 5, .. }
     ));
-    assert!(matches!(NextCheck::at(6), NextCheck::At { 0: 6, .. }));
+    // A newtype variant is built and matched as it is, without a constructor.
+    assert!(matches!(NextCheck::At(6), NextCheck::At(6)));
 
     let icons = [
-        IconSource::resource("ic_order"),
-        IconSource::app_file("icons/order.png"),
+        IconSource::Resource("ic_order".into()),
+        IconSource::AppFile("icons/order.png".into()),
     ];
-    assert!(matches!(&icons[0], IconSource::Resource { 0: name, .. } if name == "ic_order"));
-    assert!(matches!(&icons[1], IconSource::AppFile { 0: path, .. } if path == "icons/order.png"));
+    assert!(matches!(&icons[0], IconSource::Resource(name) if name == "ic_order"));
+    assert!(matches!(&icons[1], IconSource::AppFile(path) if path == "icons/order.png"));
 
     let values = [
         MetricValue::integer(3, None),
         MetricValue::integer(4, Some("km".into())),
         MetricValue::decimal(1.5, Some("kg".into())),
-        MetricValue::text("Text"),
+        MetricValue::Text("Text".into()),
         MetricValue::stopwatch(7),
         MetricValue::countdown(8),
     ];
@@ -317,7 +335,7 @@ fn a_variant_with_fields_is_built_with_its_constructor_and_matched_with_a_rest()
         .map(|value| match value {
             MetricValue::Integer { value, unit, .. } => format!("integer {value} {unit:?}"),
             MetricValue::Decimal { value, unit, .. } => format!("decimal {value} {unit:?}"),
-            MetricValue::Text { 0: text, .. } => format!("text {text}"),
+            MetricValue::Text(text) => format!("text {text}"),
             MetricValue::Stopwatch { started_at, .. } => format!("stopwatch {started_at}"),
             MetricValue::Countdown { ends_at, .. } => format!("countdown {ends_at}"),
             _ => "other".into(),
@@ -338,22 +356,22 @@ fn a_variant_with_fields_is_built_with_its_constructor_and_matched_with_a_rest()
     let big_text = BigTextStyle::new("Text");
     let progress = ProgressStyle::new(1, vec![ProgressSegment::new(2)]);
     let timer = TimerStyle::new(Timer::new(1, 2), true);
-    let metric = MetricStyle::new(vec![Metric::new("Label", MetricValue::text("1"))]);
+    let metric = MetricStyle::new(vec![Metric::new("Label", MetricValue::Text("1".into()))]);
     assert!(matches!(
-        PresentationStyle::big_text(big_text.clone()),
-        PresentationStyle::BigText { 0: style, .. } if style == big_text
+        PresentationStyle::BigText(big_text.clone()),
+        PresentationStyle::BigText(style) if style == big_text
     ));
     assert!(matches!(
-        PresentationStyle::progress(progress.clone()),
-        PresentationStyle::Progress { 0: style, .. } if style == progress
+        PresentationStyle::Progress(progress.clone()),
+        PresentationStyle::Progress(style) if style == progress
     ));
     assert!(matches!(
-        PresentationStyle::timer(timer.clone()),
-        PresentationStyle::Timer { 0: style, .. } if style == timer
+        PresentationStyle::Timer(timer.clone()),
+        PresentationStyle::Timer(style) if style == timer
     ));
     assert!(matches!(
-        PresentationStyle::metric(metric.clone()),
-        PresentationStyle::Metric { 0: style, .. } if style == metric
+        PresentationStyle::Metric(metric.clone()),
+        PresentationStyle::Metric(style) if style == metric
     ));
 
     let request = StartRequest::new(
@@ -364,7 +382,7 @@ fn a_variant_with_fields_is_built_with_its_constructor_and_matched_with_a_rest()
     );
     assert!(matches!(
         Payload::start(request.clone()),
-        Payload::Start { 0: start, .. } if start == request
+        Payload::Start(start) if start == request
     ));
     assert!(matches!(
         Payload::update("ride:1", request.snapshot.clone()),
@@ -450,7 +468,7 @@ fn every_member_of_a_request_has_a_setter() {
     let timer = Timer::new(1, 2).with_started_at(3).with_ends_at(4);
     assert_eq!((timer.started_at, timer.ends_at), (3, 4));
 
-    let icon = |name: &str| IconSource::resource(name);
+    let icon = |name: &str| IconSource::Resource(name.into());
     let presentation = AndroidPresentation::new(PresentationStyle::Standard);
     let snapshot = Snapshot::new(1, "Title", "Status")
         .with_revision(2)
@@ -563,12 +581,12 @@ fn every_member_of_a_request_has_a_setter() {
     assert_eq!(timer_style.timer, Timer::new(3, 4));
     assert!(timer_style.counts_down);
 
-    let metric = Metric::new("Label", MetricValue::text("1"))
+    let metric = Metric::new("Label", MetricValue::Text("1".into()))
         .with_label("Other label")
-        .with_value(MetricValue::text("2"))
+        .with_value(MetricValue::Text("2".into()))
         .with_semantic_style(SemanticStyle::Info);
     assert_eq!(metric.label, "Other label");
-    assert_eq!(metric.value, MetricValue::text("2"));
+    assert_eq!(metric.value, MetricValue::Text("2".into()));
     assert_eq!(metric.semantic_style, Some(SemanticStyle::Info));
 
     let metrics = MetricStyle::new(Vec::new())
@@ -589,7 +607,7 @@ fn every_member_of_a_request_has_a_setter() {
     assert_eq!(public_version.title, "Other title");
     assert_eq!(public_version.status, "Other status");
 
-    let style = PresentationStyle::big_text(big_text);
+    let style = PresentationStyle::BigText(big_text);
     let presentation = AndroidPresentation::new(PresentationStyle::Standard)
         .with_style(style.clone())
         .with_short_critical_text("60%")
@@ -836,7 +854,7 @@ fn a_constructor_takes_what_is_required_and_sets_nothing_else() {
         assert_eq!(style.counts_down, counts_down);
     }
 
-    let value = MetricValue::text("42");
+    let value = MetricValue::Text("42".into());
     let metric = Metric::new("Label", value.clone());
     assert_eq!(metric.label, "Label");
     assert_eq!(metric.value, value);
@@ -1038,21 +1056,21 @@ fn a_start_request_takes_its_schema_version_and_its_template_from_its_snapshot()
     let styles = [
         (PresentationStyle::Standard, Template::Standard),
         (
-            PresentationStyle::big_text(BigTextStyle::new("Text")),
+            PresentationStyle::BigText(BigTextStyle::new("Text")),
             Template::BigText,
         ),
         (
-            PresentationStyle::progress(ProgressStyle::new(1, vec![ProgressSegment::new(2)])),
+            PresentationStyle::Progress(ProgressStyle::new(1, vec![ProgressSegment::new(2)])),
             Template::Progress,
         ),
         (
-            PresentationStyle::timer(TimerStyle::new(Timer::new(1, 2), true)),
+            PresentationStyle::Timer(TimerStyle::new(Timer::new(1, 2), true)),
             Template::Timer,
         ),
         (
-            PresentationStyle::metric(MetricStyle::new(vec![Metric::new(
+            PresentationStyle::Metric(MetricStyle::new(vec![Metric::new(
                 "Label",
-                MetricValue::text("42"),
+                MetricValue::Text("42".into()),
             )])),
             Template::Metric,
         ),
@@ -1095,7 +1113,7 @@ fn what_the_constructors_build_is_written_as_the_smallest_json() {
         Fallback::Notification,
         Visibility::Private,
         Snapshot::new(0, "Title", "Status").with_presentation(
-            AndroidPresentation::new(PresentationStyle::progress(
+            AndroidPresentation::new(PresentationStyle::Progress(
                 ProgressStyle::new(1, vec![ProgressSegment::new(2)])
                     .with_points(vec![ProgressPoint::new(1)]),
             ))
