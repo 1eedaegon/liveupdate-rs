@@ -24,7 +24,14 @@ A 1.x release may add a member to a public struct without breaking code written 
 
 - Every `pub struct` with public members is `#[non_exhaustive]`. The members stay public, to read.
 - Every such struct has `with_<member>(value)` for every public member. It takes `impl Into<T>`, and
-  `impl Into<Option<T>>` for an optional member, so that `T` and `None` both work.
+  an integer as it is, since `impl Into<u64>` takes no bare literal. An optional member's setter
+  takes `impl Into<T>` too and sets `Some` of it, so `with_open_url("myapp://track")` and
+  `with_progress(0.5)` compile; a caller clears the member by assigning `None` to it.
+- Every variant of a public enum that has fields is `#[non_exhaustive]`, so a minor version may add a
+  field to a variant too. Each such variant has a constructor on its enum, named after it in snake
+  case: `EndPolicy::after(at)`, `MetricValue::integer(value, unit)`. Outside the crate it is matched
+  with `..`: `EndPolicy::After { at, .. }`, and a tuple variant as `IconSource::Resource { 0: name, .. }`,
+  since Rust refuses `Resource(name, ..)` for a non-exhaustive tuple variant.
 - Every such struct can be built outside the crate: a constructor that takes what is required, or a
   default. `DriverRecord` and `ActivityRecord` had neither, and get one.
 - The existing constructors and defaults stay as they are.
@@ -44,6 +51,8 @@ inside the crate may keep its literals.
 | A builder type per struct | Twice the types, and a `build()` for values that are valid as soon as they exist |
 | Private members with getters | Breaks every reader of a member for nothing: reading a member breaks nothing |
 | Setters named after the member, without `with_` | `title(…)` reads as a getter |
+| An optional member's setter that takes `impl Into<Option<T>>` | Takes `None`, but no `&str` for an `Option<String>`: every call wrote `"…".to_owned()` or `Some(…)` |
+| Tuple variants left without the attribute | A field could not be added to them in a minor version; one rule for every variant with fields |
 
 ## Success criteria
 
@@ -54,6 +63,6 @@ inside the crate may keep its literals.
 
 ## Non-goals
 
-- The enums: they are `#[non_exhaustive]` already (LU-COMPAT-4).
+- Adding a variant to an enum: the enums are `#[non_exhaustive]` already (LU-COMPAT-4).
 - The JSON: what is written and read does not change.
 - Literals inside the crate, which the attribute does not refuse.
