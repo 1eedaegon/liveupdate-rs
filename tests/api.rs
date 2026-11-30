@@ -1,17 +1,18 @@
 //! What keeps code written against this version compiling against the next: enums that may gain a
-//! variant, and constructors for what a caller builds.
+//! variant, structs that may gain a member, and constructors and setters for what a caller builds.
 //!
 //! `unreachable_patterns` is denied for the whole file: a `_` arm after every variant of an enum
 //! then compiles only when the enum may gain a variant.
 #![deny(unreachable_patterns)]
 
 use liveupdate::{
-    ActionTarget, ActivityEvent, ActivityState, AndroidPresentation, BigTextStyle, Capabilities,
-    EndPolicy, ErrorCode, EventBatch, EventKind, Fallback, IconSource, Metric, MetricStyle,
-    MetricValue, NextCheck, Observation, Placement, PresentationCapabilities, PresentationStyle,
-    ProgressPoint, ProgressSegment, ProgressStyle, PromotionState, PublicVersion, SamsungNowBar,
-    SemanticStyle, Snapshot, StartOutcome, StartReport, StartRequest, TargetKind, Template, Timer,
-    TimerStyle, Visibility, push::Payload,
+    ActionTarget, ActivityEvent, ActivityRecord, ActivityState, AndroidPresentation, BigTextStyle,
+    Capabilities, DriverRecord, EndPolicy, Error, ErrorCode, EventBatch, EventKind, Fallback,
+    IconSource, Metric, MetricStyle, MetricValue, NextCheck, NotificationAction, Observation,
+    Placement, PresentationCapabilities, PresentationStyle, ProgressPoint, ProgressSegment,
+    ProgressStyle, PromotionState, PublicVersion, SamsungNowBar, SemanticStyle, Snapshot,
+    StartOutcome, StartReport, StartRequest, TargetKind, Template, Timer, TimerStyle, Visibility,
+    push::Payload,
 };
 use serde_json::json;
 
@@ -213,6 +214,413 @@ fn no_public_enum_of_the_crate_is_closed() {
     assert_eq!(enums, 17);
 }
 
+// LU-COMPAT-7
+#[test]
+fn no_public_struct_of_the_crate_is_closed() {
+    let sources = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut structs = 0;
+    for entry in std::fs::read_dir(sources).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|extension| extension != "rs") {
+            continue;
+        }
+        let source = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = source.lines().collect();
+        for (index, line) in lines.iter().enumerate() {
+            let Some(name) = line
+                .strip_prefix("pub struct ")
+                .and_then(|rest| rest.strip_suffix(" {"))
+            else {
+                continue;
+            };
+            // The public members, up to the struct's closing brace.
+            let members: Vec<&str> = lines[index + 1..]
+                .iter()
+                .take_while(|member| !member.starts_with('}'))
+                .filter_map(|member| member.strip_prefix("    pub "))
+                .filter_map(|member| member.split(':').next())
+                .collect();
+            if members.is_empty() {
+                continue;
+            }
+            structs += 1;
+            let closed = !lines[..index]
+                .iter()
+                .rev()
+                .take_while(|above| above.starts_with('#') || above.starts_with("///"))
+                .any(|above| above.trim() == "#[non_exhaustive]");
+            assert!(
+                !closed,
+                "{}: {name} is not #[non_exhaustive]",
+                path.display()
+            );
+
+            // Its setters, one for each member, are listed in one place in the same file.
+            let start = lines
+                .iter()
+                .position(|setters| *setters == format!("setters! {{ {name} =>"))
+                .unwrap_or_else(|| panic!("{}: {name} has no setters", path.display()));
+            let setters: Vec<&str> = lines[start + 1..]
+                .iter()
+                .take_while(|setter| !setter.starts_with('}'))
+                .map(|setter| setter.trim())
+                .collect();
+            assert_eq!(setters.len(), members.len(), "{name}: {setters:?}");
+            for member in members {
+                assert!(
+                    setters
+                        .iter()
+                        .any(|setter| setter.starts_with(&format!("with_{member}({member}: "))),
+                    "{name}::{member} has no setter"
+                );
+            }
+        }
+    }
+    assert_eq!(structs, 24);
+}
+
+// LU-COMPAT-7
+#[test]
+fn every_member_of_a_request_has_a_setter() {
+    let timer = Timer::new(1, 2).with_started_at(3).with_ends_at(4);
+    assert_eq!((timer.started_at, timer.ends_at), (3, 4));
+
+    let icon = |name: &str| IconSource::Resource(name.into());
+    let presentation = AndroidPresentation::new(PresentationStyle::Standard);
+    let snapshot = Snapshot::new(1, "Title", "Status")
+        .with_revision(2)
+        .with_title("Other title")
+        .with_status("Other status")
+        .with_progress(0.5)
+        .with_timer(Timer::new(5, 6))
+        .with_stale_at(7)
+        .with_presentation(presentation.clone());
+    assert_eq!(snapshot.revision, 2);
+    assert_eq!(snapshot.title, "Other title");
+    assert_eq!(snapshot.status, "Other status");
+    assert_eq!(snapshot.progress, Some(0.5));
+    assert_eq!(snapshot.timer, Some(Timer::new(5, 6)));
+    assert_eq!(snapshot.stale_at, Some(7));
+    assert_eq!(snapshot.presentation, Some(presentation));
+    // An optional member is taken back with `None`.
+    let plain = snapshot.clone().with_progress(None).with_presentation(None);
+    assert_eq!((plain.progress, plain.presentation), (None, None));
+
+    let request = StartRequest::new(
+        "delivery:1",
+        Fallback::Notification,
+        Visibility::Private,
+        Snapshot::new(1, "Title", "Status"),
+    )
+    .with_activity_key("delivery:2")
+    .with_schema_version(2)
+    .with_template(Template::Metric)
+    .with_fallback(Fallback::None)
+    .with_visibility(Visibility::Secret)
+    .with_snapshot(snapshot.clone())
+    .with_placement(Placement::Foreground)
+    .with_start_at(8);
+    assert_eq!(request.activity_key, "delivery:2");
+    assert_eq!(request.schema_version, 2);
+    assert_eq!(request.template, Template::Metric);
+    assert_eq!(request.fallback, Fallback::None);
+    assert_eq!(request.visibility, Visibility::Secret);
+    assert_eq!(request.snapshot, snapshot);
+    assert_eq!(request.placement, Placement::Foreground);
+    assert_eq!(request.start_at, Some(8));
+
+    let target = ActionTarget::new(TargetKind::Service, "a.B")
+        .with_kind(TargetKind::Broadcast)
+        .with_component("c.D")
+        .with_action(String::from("e.F"));
+    assert_eq!(target.kind, TargetKind::Broadcast);
+    assert_eq!(target.component, "c.D");
+    assert_eq!(target.action.as_deref(), Some("e.F"));
+
+    let action = NotificationAction::new("track", "Track")
+        .with_id("pay")
+        .with_title("Pay")
+        .with_icon(icon("pay"))
+        .with_authentication_required(true)
+        .with_open_url(String::from("myapp://pay"))
+        .with_target(target.clone());
+    assert_eq!(action.id, "pay");
+    assert_eq!(action.title, "Pay");
+    assert_eq!(action.icon, Some(icon("pay")));
+    assert!(action.authentication_required);
+    assert_eq!(action.open_url.as_deref(), Some("myapp://pay"));
+    assert_eq!(action.target, Some(target));
+
+    let big_text = BigTextStyle::new("Text")
+        .with_text("Other text")
+        .with_summary(String::from("Summary"));
+    assert_eq!(big_text.text, "Other text");
+    assert_eq!(big_text.summary.as_deref(), Some("Summary"));
+
+    let segment = ProgressSegment::new(1)
+        .with_length(2)
+        .with_id(3)
+        .with_color(0xff00_ff00)
+        .with_semantic_style(SemanticStyle::Safe);
+    assert_eq!(segment.length, 2);
+    assert_eq!(segment.id, Some(3));
+    assert_eq!(segment.color, Some(0xff00_ff00));
+    assert_eq!(segment.semantic_style, Some(SemanticStyle::Safe));
+
+    let point = ProgressPoint::new(1)
+        .with_position(2)
+        .with_id(3)
+        .with_color(0xffff_0000)
+        .with_semantic_style(SemanticStyle::Danger);
+    assert_eq!(point.position, 2);
+    assert_eq!(point.id, Some(3));
+    assert_eq!(point.color, Some(0xffff_0000));
+    assert_eq!(point.semantic_style, Some(SemanticStyle::Danger));
+
+    let progress = ProgressStyle::new(1, vec![ProgressSegment::new(10)])
+        .with_progress(2)
+        .with_indeterminate(true)
+        .with_styled_by_progress(false)
+        .with_segments([segment.clone()])
+        .with_points(vec![point.clone()])
+        .with_start_icon(icon("start"))
+        .with_end_icon(icon("end"))
+        .with_tracker_icon(icon("tracker"));
+    assert_eq!(progress.progress, 2);
+    assert!(progress.indeterminate);
+    assert!(!progress.styled_by_progress);
+    assert_eq!(progress.segments, [segment]);
+    assert_eq!(progress.points, [point]);
+    assert_eq!(progress.start_icon, Some(icon("start")));
+    assert_eq!(progress.end_icon, Some(icon("end")));
+    assert_eq!(progress.tracker_icon, Some(icon("tracker")));
+
+    let timer_style = TimerStyle::new(Timer::new(1, 2), false)
+        .with_timer(Timer::new(3, 4))
+        .with_counts_down(true);
+    assert_eq!(timer_style.timer, Timer::new(3, 4));
+    assert!(timer_style.counts_down);
+
+    let metric = Metric::new("Label", MetricValue::Text("1".into()))
+        .with_label("Other label")
+        .with_value(MetricValue::Text("2".into()))
+        .with_semantic_style(SemanticStyle::Info);
+    assert_eq!(metric.label, "Other label");
+    assert_eq!(metric.value, MetricValue::Text("2".into()));
+    assert_eq!(metric.semantic_style, Some(SemanticStyle::Info));
+
+    let metrics = MetricStyle::new(Vec::new())
+        .with_metrics([metric.clone()])
+        .with_critical_metric(0);
+    assert_eq!(metrics.metrics, [metric]);
+    assert_eq!(metrics.critical_metric, Some(0));
+
+    let now_bar = SamsungNowBar::default()
+        .with_primary(String::from("Primary"))
+        .with_secondary(String::from("Secondary"));
+    assert_eq!(now_bar.primary.as_deref(), Some("Primary"));
+    assert_eq!(now_bar.secondary.as_deref(), Some("Secondary"));
+
+    let public_version = PublicVersion::new("Title", "Status")
+        .with_title("Other title")
+        .with_status("Other status");
+    assert_eq!(public_version.title, "Other title");
+    assert_eq!(public_version.status, "Other status");
+
+    let style = PresentationStyle::BigText(big_text);
+    let presentation = AndroidPresentation::new(PresentationStyle::Standard)
+        .with_style(style.clone())
+        .with_short_critical_text(String::from("60%"))
+        .with_large_icon(icon("large"))
+        .with_actions([action.clone()])
+        .with_samsung_now_bar(now_bar.clone())
+        .with_chronometer(timer_style.clone())
+        .with_open_url(String::from("myapp://open"))
+        .with_alert(true)
+        .with_public_version(public_version.clone())
+        .with_small_icon(icon("small"))
+        .with_accent_color(0xff21_96f3)
+        .with_sub_text(String::from("Sub"))
+        .with_wear_ongoing_activity(false)
+        .with_local_only(true)
+        .with_watch_mirror(true);
+    assert_eq!(presentation.style, style);
+    assert_eq!(presentation.short_critical_text.as_deref(), Some("60%"));
+    assert_eq!(presentation.large_icon, Some(icon("large")));
+    assert_eq!(presentation.actions, [action]);
+    assert_eq!(presentation.samsung_now_bar, Some(now_bar));
+    assert_eq!(presentation.chronometer, Some(timer_style));
+    assert_eq!(presentation.open_url.as_deref(), Some("myapp://open"));
+    assert!(presentation.alert);
+    assert_eq!(presentation.public_version, Some(public_version));
+    assert_eq!(presentation.small_icon, Some(icon("small")));
+    assert_eq!(presentation.accent_color, Some(0xff21_96f3));
+    assert_eq!(presentation.sub_text.as_deref(), Some("Sub"));
+    assert!(!presentation.wear_ongoing_activity);
+    assert!(presentation.local_only);
+    assert!(presentation.watch_mirror);
+}
+
+// LU-COMPAT-7
+#[test]
+fn every_member_of_what_a_driver_answers_has_a_setter() {
+    // Every flag that a default leaves false, set: the JSON then has all of them true.
+    let presentation = PresentationCapabilities::default()
+        .with_standard(true)
+        .with_big_text(true)
+        .with_timer(true)
+        .with_progress_style(true)
+        .with_metric_style(true)
+        .with_actions(true)
+        .with_images(true)
+        .with_events(true)
+        .with_samsung_now_bar(true)
+        .with_chronometer(true)
+        .with_links(true)
+        .with_style_change(true)
+        .with_delayed_end(true)
+        .with_foreground_placement(true)
+        .with_alert(true)
+        .with_public_version(true)
+        .with_branding(true)
+        .with_scheduled_start(true)
+        .with_exact_start(true)
+        .with_wear_ongoing_activity(true)
+        .with_action_targets(true)
+        .with_local_only(true)
+        .with_push(true)
+        .with_push_layer(true)
+        .with_watch_mirror(true);
+    let flags = serde_json::to_value(presentation).unwrap();
+    let flags = flags.as_object().unwrap();
+    assert_eq!(flags.len(), 25);
+    assert!(flags.values().all(|flag| *flag == json!(true)), "{flags:?}");
+
+    let capabilities = Capabilities::default()
+        .with_supported(true)
+        .with_notifications_enabled(true)
+        .with_promotion_enabled(true)
+        .with_presentation(presentation);
+    assert!(capabilities.supported);
+    assert!(capabilities.notifications_enabled);
+    assert!(capabilities.promotion_enabled);
+    assert_eq!(capabilities.presentation, presentation);
+
+    let snapshot = Snapshot::new(1, "Title", "Status").with_progress(0.5);
+    let other = Snapshot::new(2, "Other title", "Other status").with_progress(0.75);
+    let origin = StartRequest::new(
+        "delivery:1",
+        Fallback::Notification,
+        Visibility::Private,
+        snapshot.clone(),
+    );
+    let other_origin = origin.clone().with_activity_key("delivery:2");
+    let record = DriverRecord::new(
+        "activity-id",
+        origin,
+        ActivityState::Unknown,
+        false,
+        PromotionState::Unknown,
+    )
+    .with_id("other-id")
+    .with_origin(other_origin.clone())
+    .with_snapshot(other.clone())
+    .with_state(ActivityState::Ended)
+    .with_promotion_requested(true)
+    .with_promotion_state(PromotionState::Promoted)
+    .with_awaiting_observation(true)
+    .with_post_failed(true)
+    .with_dismiss_at(9)
+    .with_reported_state(ActivityState::Active);
+    assert_eq!(record.id, "other-id");
+    assert_eq!(record.origin, other_origin);
+    assert_eq!(record.snapshot, other);
+    assert_eq!(record.state, ActivityState::Ended);
+    assert!(record.promotion_requested);
+    assert_eq!(record.promotion_state, PromotionState::Promoted);
+    assert!(record.awaiting_observation);
+    assert!(record.post_failed);
+    assert_eq!(record.dismiss_at, Some(9));
+    assert_eq!(record.reported_state, Some(ActivityState::Active));
+
+    let report = StartReport::new("activity-id", StartOutcome::Posted)
+        .with_id("other-id")
+        .with_outcome(StartOutcome::Gone);
+    assert_eq!(report.id, "other-id");
+    assert_eq!(report.outcome, StartOutcome::Gone);
+
+    let observation = Observation::new(
+        "activity-id",
+        snapshot.clone(),
+        ActivityState::Active,
+        false,
+        PromotionState::Unknown,
+    )
+    .with_id("other-id")
+    .with_snapshot(other.clone())
+    .with_state(ActivityState::Stale)
+    .with_promotion_requested(true)
+    .with_promotion_state(PromotionState::NotPromoted);
+    assert_eq!(observation.id, "other-id");
+    assert_eq!(observation.snapshot, other);
+    assert_eq!(observation.state, ActivityState::Stale);
+    assert!(observation.promotion_requested);
+    assert_eq!(observation.promotion_state, PromotionState::NotPromoted);
+
+    let error = Error::new(ErrorCode::Conflict, "Message")
+        .with_code(ErrorCode::NotFound)
+        .with_message("Other message");
+    assert_eq!(error.code, ErrorCode::NotFound);
+    assert_eq!(error.message, "Other message");
+
+    let event = ActivityEvent::new(1, "activity-id", 2, EventKind::Dismissed)
+        .with_sequence(3)
+        .with_activity_id("other-id")
+        .with_occurred_at(4)
+        .with_kind(EventKind::Unknown);
+    assert_eq!(event.sequence, 3);
+    assert_eq!(event.activity_id, "other-id");
+    assert_eq!(event.occurred_at, 4);
+    assert_eq!(event.kind, EventKind::Unknown);
+
+    let batch = EventBatch::default()
+        .with_events([event.clone()])
+        .with_dropped(5);
+    assert_eq!(batch.events, [event]);
+    assert_eq!(batch.dropped, 5);
+
+    let receipt = ActivityRecord::new(
+        "activity-id",
+        "delivery:1",
+        snapshot,
+        ActivityState::Unknown,
+        false,
+        PromotionState::Unknown,
+    )
+    .with_id("other-id")
+    .with_activity_key("delivery:2")
+    .with_schema_version(2)
+    .with_template(Template::Timer)
+    .with_snapshot(other.clone())
+    .with_state(ActivityState::Dismissed)
+    .with_visibility(Visibility::Public)
+    .with_degraded_features(vec![String::from("nativeLiveActivity")])
+    .with_promotion_requested(true)
+    .with_promotion_state(PromotionState::NotPromoted)
+    .with_start_at(10);
+    assert_eq!(receipt.id, "other-id");
+    assert_eq!(receipt.activity_key, "delivery:2");
+    assert_eq!(receipt.schema_version, 2);
+    assert_eq!(receipt.template, Template::Timer);
+    assert_eq!(receipt.snapshot, other);
+    assert_eq!(receipt.state, ActivityState::Dismissed);
+    assert_eq!(receipt.visibility, Visibility::Public);
+    assert_eq!(receipt.degraded_features, ["nativeLiveActivity"]);
+    assert!(receipt.promotion_requested);
+    assert_eq!(receipt.promotion_state, PromotionState::NotPromoted);
+    assert_eq!(receipt.start_at, Some(10));
+}
+
 // LU-COMPAT-5
 #[test]
 fn a_constructor_takes_what_is_required_and_sets_nothing_else() {
@@ -401,6 +809,68 @@ fn what_a_driver_answers_has_constructors_too() {
             kind: EventKind::Dismissed,
         }
     );
+
+    // A stored receipt takes its snapshot from its origin, and waits for nothing.
+    let origin = StartRequest::new(
+        "delivery:1",
+        Fallback::Notification,
+        Visibility::Private,
+        Snapshot::new(1, "Title", "Status").with_progress(0.5),
+    );
+    let record = DriverRecord::new(
+        "activity-id",
+        origin.clone(),
+        ActivityState::Active,
+        true,
+        PromotionState::Promoted,
+    );
+    assert_eq!(record.id, "activity-id");
+    assert_eq!(record.snapshot, origin.snapshot);
+    assert_eq!(record.origin, origin);
+    assert_eq!(record.state, ActivityState::Active);
+    assert!(record.promotion_requested);
+    assert_eq!(record.promotion_state, PromotionState::Promoted);
+    assert!(!record.awaiting_observation);
+    assert!(!record.post_failed);
+    assert_eq!(record.dismiss_at, None);
+    assert_eq!(record.reported_state, None);
+
+    // A public receipt, for a double of the lifecycle, takes its schema version and its template
+    // from its snapshot, as a request does.
+    let receipts = [
+        (
+            Snapshot::new(1, "Title", "Status").with_progress(0.5),
+            1,
+            Template::Progress,
+        ),
+        (
+            Snapshot::new(1, "Title", "Status")
+                .with_presentation(AndroidPresentation::new(PresentationStyle::Standard)),
+            2,
+            Template::Standard,
+        ),
+    ];
+    for (snapshot, schema_version, template) in receipts {
+        let record = ActivityRecord::new(
+            "activity-id",
+            "delivery:1",
+            snapshot.clone(),
+            ActivityState::Stale,
+            false,
+            PromotionState::NotApplicable,
+        );
+        assert_eq!(record.id, "activity-id");
+        assert_eq!(record.activity_key, "delivery:1");
+        assert_eq!(record.schema_version, schema_version);
+        assert_eq!(record.template, template);
+        assert_eq!(record.snapshot, snapshot);
+        assert_eq!(record.state, ActivityState::Stale);
+        assert_eq!(record.visibility, Visibility::Unknown);
+        assert!(record.degraded_features.is_empty());
+        assert!(!record.promotion_requested);
+        assert_eq!(record.promotion_state, PromotionState::NotApplicable);
+        assert_eq!(record.start_at, None);
+    }
 }
 
 // LU-COMPAT-5
