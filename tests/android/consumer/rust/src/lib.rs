@@ -123,7 +123,7 @@ fn now() -> u64 {
 /// The ride's content at `revision`: a progress bar, the application's own icons, a button that opens a
 /// screen and one that asks to unlock first.
 fn ride(revision: u64, progress: u32, carried: bool) -> Snapshot {
-    let icon = IconSource::Resource(ICON);
+    let icon = IconSource::Resource(ICON.into());
     let style = PresentationStyle::Progress(ProgressStyle::new(
         progress,
         vec![ProgressSegment::new(100)],
@@ -342,7 +342,7 @@ mod recorder {
         )
         .with_presentation(
             AndroidPresentation::new(PresentationStyle::Standard)
-                .with_small_icon(IconSource::Resource(ICON))
+                .with_small_icon(IconSource::Resource(ICON.into()))
                 .with_short_critical_text(if recording { "REC" } else { "LISTEN" })
                 .with_actions(vec![record, discard]),
         )
