@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 1.0.0 - 2026-11-30
+
+- docs: every public struct may gain a member, and has a setter for each (`388cfe2`)
+- test: every public struct is non_exhaustive, and has a setter that sets each member (`5778921`)
+- feat: a with_ setter for every member of a public struct, and constructors for the two receipts (`50d59fd`)
+- test: the tests, the native test library and the consumer build their values with constructors and setters (`ba7369b`)
+- docs: the README and the examples build with setters, and say what 1.0 promises (`fd16a3d`)
+- feat: every public struct with public members is non_exhaustive (`96b3b3b`)
+- docs: a variant with fields may gain one too, and an optional member's setter sets Some (`c39ccb1`)
+- test: a variant with fields has a constructor and the attribute, and an optional member's setter takes the value (`08bc3de`)
+- feat: an optional member's setter takes the value and sets Some of it (`fe46ed9`)
+- feat: a constructor on its enum for each variant with fields (`a5666d3`)
+- test: the tests build a variant with its constructor and match it with a rest, and pass a setter the value (`8c5d67e`)
+- docs: the README and the examples build variants with their constructors, and a variant may gain a field (`90d5034`)
+- feat: every variant with fields is non_exhaustive (`e4c60d5`)
+- docs: a newtype variant stays open, and only a variant with named fields may gain one (`9d0c285`)
+- test: a newtype variant is built and matched as it is, and has no non_exhaustive (`87df44b`)
+- feat: a newtype variant is open again: built and matched as it is (`04d8e97`)
+- test: the tests build and match a newtype variant as it is (`a11d8e2`)
+- docs: the README builds a newtype variant as it is, and only a variant with named fields gains one (`f3661d1`)
+- refactor: a newtype variant has no constructor of its own (`506763e`)
+- test: the consumer's icon resource takes its name as a String (`cc06da3`)
+- test: the mutant exclusions follow their code to its new lines (`67234cc`)
+
 ## 0.12.3 - 2026-11-30
 
 - ci: the Rust job formats the consumer application's library (`0455b5b`)
