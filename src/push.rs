@@ -42,8 +42,10 @@ const VERSION: u64 = 1;
 #[non_exhaustive]
 pub enum Payload {
     /// Begins an activity, as [`LiveUpdate::start`](crate::LiveUpdate::start).
+    #[non_exhaustive]
     Start(StartRequest),
     /// Updates the live activity of a key, as [`LiveUpdate::update`](crate::LiveUpdate::update).
+    #[non_exhaustive]
     Update {
         /// The key the activity was started with.
         activity_key: String,
@@ -51,6 +53,7 @@ pub enum Payload {
         snapshot: Snapshot,
     },
     /// Ends the live activity of a key, as [`LiveUpdate::end`](crate::LiveUpdate::end).
+    #[non_exhaustive]
     End {
         /// The key the activity was started with.
         activity_key: String,

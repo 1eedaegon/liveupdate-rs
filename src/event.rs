@@ -10,6 +10,7 @@ pub const MAX_EVENTS: usize = 128;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum EventKind {
     /// The user selected a declared notification action.
+    #[non_exhaustive]
     Action {
         /// Stable action identifier from the snapshot.
         #[serde(rename = "actionId")]
@@ -18,6 +19,7 @@ pub enum EventKind {
     /// The user or system dismissed the notification.
     Dismissed,
     /// The user opened the application from the notification, as the opened activity reported.
+    #[non_exhaustive]
     Opened {
         /// The opening action, when the user tapped one instead of the content.
         #[serde(rename = "actionId", default, skip_serializing_if = "Option::is_none")]
@@ -25,6 +27,7 @@ pub enum EventKind {
     },
     /// A tap that the application's own component took, an action's target: the application
     /// acted on it already.
+    #[non_exhaustive]
     Handled {
         /// Stable action identifier from the snapshot.
         #[serde(rename = "actionId")]
@@ -32,6 +35,7 @@ pub enum EventKind {
     },
     /// What a data message from the app's server did ([`crate::push`]). The event's activity id is
     /// the activity's, and empty when the push named none.
+    #[non_exhaustive]
     #[serde(rename_all = "camelCase")]
     Pushed {
         /// `start`, `update` or `end`.

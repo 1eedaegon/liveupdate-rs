@@ -291,6 +291,7 @@ pub enum EndPolicy {
     /// Use the platform default, which is immediate on Android.
     Default,
     /// Keep the last content, no longer ongoing, until a timestamp, where the adapter offers it.
+    #[non_exhaustive]
     After {
         /// Requested dismissal timestamp in milliseconds.
         at: u64,
@@ -325,6 +326,7 @@ pub enum NextCheck {
     Soon,
     /// The earliest stale time or start time ahead, in Unix milliseconds. A time that has passed
     /// means now.
+    #[non_exhaustive]
     At(u64),
     /// Nothing is due until an operation or an event.
     Never,

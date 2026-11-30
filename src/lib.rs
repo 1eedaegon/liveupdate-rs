@@ -10,10 +10,12 @@
 //! Platform selection belongs to callers that combine this Android core with
 //! other backends, so the core does not expose a backend discriminator.
 //!
-//! A later minor version may add members to the structs and variants to the enums. Neither breaks
-//! code that builds its values on the constructors ([`StartRequest::new`], [`Snapshot::new`],
-//! [`AndroidPresentation::new`] and those of the styles) and the `with_*` setters, and matches the
-//! enums with a `_` arm: the structs and the enums are `#[non_exhaustive]`.
+//! A later minor version may add members to the structs, variants to the enums and fields to the
+//! variants. None of them breaks code that builds its values on the constructors
+//! ([`StartRequest::new`], [`Snapshot::new`], [`AndroidPresentation::new`], those of the styles and
+//! those of the variants, such as [`EndPolicy::after`]) and the `with_*` setters, matches the enums
+//! with a `_` arm and a variant with fields with `..`: the structs, the enums and those variants are
+//! `#[non_exhaustive]`.
 //!
 //! ```compile_fail
 //! use liveupdate::Backend;

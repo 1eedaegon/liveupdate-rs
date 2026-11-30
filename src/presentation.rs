@@ -62,8 +62,10 @@ pub enum SemanticStyle {
 #[non_exhaustive]
 pub enum IconSource {
     /// A drawable or mipmap resource name in the host application.
+    #[non_exhaustive]
     Resource(String),
     /// A relative path below the host application's private files directory.
+    #[non_exhaustive]
     AppFile(String),
 }
 
@@ -500,6 +502,7 @@ impl TimerStyle {
 #[non_exhaustive]
 pub enum MetricValue {
     /// Integer value with an optional short unit.
+    #[non_exhaustive]
     Integer {
         /// Value shown by Android.
         value: i32,
@@ -508,6 +511,7 @@ pub enum MetricValue {
         unit: Option<String>,
     },
     /// Decimal value with an optional short unit.
+    #[non_exhaustive]
     Decimal {
         /// Finite value representable as an Android float.
         value: f64,
@@ -516,8 +520,10 @@ pub enum MetricValue {
         unit: Option<String>,
     },
     /// Fixed short text.
+    #[non_exhaustive]
     Text(String),
     /// Running stopwatch from a Unix timestamp in milliseconds.
+    #[non_exhaustive]
     Stopwatch {
         /// Stopwatch start. Versions up to 0.3.0 wrote `started_at`, which the adapter refused:
         /// it is still read.
@@ -525,6 +531,7 @@ pub enum MetricValue {
         started_at: u64,
     },
     /// Running countdown to a Unix timestamp in milliseconds.
+    #[non_exhaustive]
     Countdown {
         /// Countdown end. Versions up to 0.3.0 wrote `ends_at`, which the adapter refused: it is
         /// still read.
@@ -675,12 +682,16 @@ pub enum PresentationStyle {
     /// Android's standard notification template.
     Standard,
     /// Expanded long text.
+    #[non_exhaustive]
     BigText(BigTextStyle),
     /// Rich progress track.
+    #[non_exhaustive]
     Progress(ProgressStyle),
     /// Up or down chronometer.
+    #[non_exhaustive]
     Timer(TimerStyle),
     /// Up to three live metrics.
+    #[non_exhaustive]
     Metric(MetricStyle),
 }
 
