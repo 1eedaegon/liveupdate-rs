@@ -18,5 +18,8 @@
   with one card.
 - [ ] A quiet revision on the watch's card: Galaxy Wearable holds it back (`ALERT_MUTE`). A new post would be
   sent, so a cancel and a post again might carry it; to be measured worn.
-- [ ] The last content of a mirrored activity on the watch: Galaxy Wearable ignores local-only, so the
-  activity's own last content may reach the watch beside the mirror's; to be measured worn.
+- [x] The last content of a mirrored activity on the watch (2026-11-30, wrist detection off): Galaxy Wearable
+  sent the activity's own local-only last content beside the mirror's, two items in one card. An end now
+  removes the mirror, and the last content is the activity's own, not local-only (LU-MIRROR-5).
+- [x] Measured: "Clear all" on the phone dismissed the activity's own promoted notification with the mirror;
+  a swipe on the watch stopped the mirror alone, and the next update was neither mirrored nor local-only.

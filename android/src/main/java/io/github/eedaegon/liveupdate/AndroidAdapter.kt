@@ -186,7 +186,9 @@ internal class AndroidAdapter(
         val id = record.optionalString("id") ?: invalid()
         if (!validId(id)) invalid()
         val alerting = alertChannel(record)
-        val mirrored = mirrored(id, record)
+        // The last content is the activity's own alone, which any bridge takes: Galaxy Wearable sends a local-only
+        // notification too, and would show a mirror's last content beside it.
+        val mirrored = mirrored(id, record) && record.isNull("dismissAt")
         // A mirrored activity alerts through its mirror alone: the phone and the watch once each.
         val notification = renderer().build(record, alerting.takeUnless { mirrored }, mirrored = mirrored)
         val foreground = isForegroundPlaced(record)
@@ -195,6 +197,8 @@ internal class AndroidAdapter(
         if (!record.isNull("dismissAt")) {
             // The last content of an ended activity has the activity's own tag, also after a foreground
             // placement: the service's notification goes with the service. A time that has passed removes it.
+            // The mirror goes first, so that a bridge never holds it beside the last content.
+            cancelMirror(id)
             if (foreground) cancelForeground(id)
             if (removes) {
                 manager.cancel(TAG_PREFIX + id, NOTIFICATION_ID)
@@ -210,7 +214,7 @@ internal class AndroidAdapter(
                 else -> show(null, LiveUpdateForeground.NOTIFICATION_ID, notification)
             }
         }
-        if (mirrored && !removes) {
+        if (mirrored) {
             ensureMirrorChannel()
             val mirror = renderer().mirror(record, alerting, MIRROR_CHANNEL_ID)
             // The summary before its child, so Android never finds the child alone. Not on every revision, since
@@ -220,7 +224,7 @@ internal class AndroidAdapter(
                 manager.notify(MIRROR_SUMMARY_TAG_PREFIX + id, NOTIFICATION_ID, renderer().mirrorSummary(mirror, MIRROR_CHANNEL_ID))
             }
             manager.notify(MIRROR_TAG_PREFIX + id, NOTIFICATION_ID, mirror)
-        } else {
+        } else if (record.isNull("dismissAt")) {
             cancelMirror(id)
         }
     }

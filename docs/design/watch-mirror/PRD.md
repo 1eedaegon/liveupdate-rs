@@ -66,8 +66,9 @@ has, and needs no watch application to do it.
     The activity's own notification does not alert then: the mirror alerts the phone. The bridge mutes a
     notification that the phone keeps quiet by its group, so a mirror cannot vibrate the watch alone.
 - The end:
-  - The mirror carries the last content and goes at the same time.
-  - An immediate end removes it.
+  - An end removes the mirror. The last content is the activity's own alone and not local-only, which every
+    bridge takes: Galaxy Wearable ignores local-only, and showed a mirror's last content beside the
+    activity's own, two items in one card (2026-11-30).
   - An update that turns the mirror off removes it.
 - A person who dismisses the mirror, on the watch or on the phone, has said no. That activity is not
   mirrored again.
@@ -92,7 +93,7 @@ section, collapsed to one line (seen on the S23). It is opt-in for that reason.
   - The mirror is posted under its own tag, on its own channel, and is not ongoing.
   - The activity's own notification is local-only while mirrored.
   - An alerting revision goes on the alerting channel, and an update without the member removes the mirror.
-  - The end gives the mirror the last content and takes it away at its time.
+  - The end removes the mirror, and the last content is the activity's own, not local-only.
   - A dismissal stops the mirror.
   - The lifecycle's observation ignores the mirror.
 - On the S23 with the Galaxy Watch4 worn: the consumer application's mirror is on the watch, it is
