@@ -15,10 +15,10 @@ fn legacy_snapshot() -> Snapshot {
 fn presentation(style: PresentationStyle) -> AndroidPresentation {
     AndroidPresentation::new(style)
         .with_short_critical_text("25%")
-        .with_large_icon(IconSource::resource("delivery_large"))
+        .with_large_icon(IconSource::Resource("delivery_large".into()))
         .with_actions(vec![
             NotificationAction::new("cancel", "Cancel")
-                .with_icon(IconSource::resource("cancel_action")),
+                .with_icon(IconSource::Resource("cancel_action".into())),
         ])
         .with_samsung_now_bar(
             SamsungNowBar::default()
@@ -63,9 +63,9 @@ fn valid_progress() -> ProgressStyle {
             .with_color(0xffff0000)
             .with_semantic_style(SemanticStyle::Danger),
     ])
-    .with_start_icon(IconSource::resource("shop"))
-    .with_end_icon(IconSource::resource("home"))
-    .with_tracker_icon(IconSource::app_file("liveupdate/truck.png"))
+    .with_start_icon(IconSource::Resource("shop".into()))
+    .with_end_icon(IconSource::Resource("home".into()))
+    .with_tracker_icon(IconSource::AppFile("liveupdate/truck.png".into()))
 }
 
 fn exact_numeric_progress() -> ProgressStyle {
@@ -98,7 +98,7 @@ fn metric(value: MetricValue) -> Metric {
 }
 
 fn timer_presentation(started_at: u64, ends_at: u64) -> AndroidPresentation {
-    presentation(PresentationStyle::timer(TimerStyle::new(
+    presentation(PresentationStyle::Timer(TimerStyle::new(
         Timer::new(started_at, ends_at),
         true,
     )))
@@ -148,7 +148,7 @@ fn schema_versions_cannot_mix_legacy_and_rich_presentations() {
 
     let mut rich_under_v1 = v2_start(
         Template::Progress,
-        PresentationStyle::progress(valid_progress()),
+        PresentationStyle::Progress(valid_progress()),
     );
     rich_under_v1.schema_version = 1;
     assert_invalid(rich_under_v1.validate());
@@ -159,7 +159,7 @@ fn schema_versions_cannot_mix_legacy_and_rich_presentations() {
 
     let mut mixed = v2_start(
         Template::Progress,
-        PresentationStyle::progress(valid_progress()),
+        PresentationStyle::Progress(valid_progress()),
     );
     mixed.snapshot.progress = Some(0.5);
     assert_invalid(mixed.validate());
@@ -176,7 +176,7 @@ fn every_system_style_has_a_stable_tagged_shape_and_template() {
         ),
         (
             Template::BigText,
-            PresentationStyle::big_text(
+            PresentationStyle::BigText(
                 BigTextStyle::new("A longer explanation").with_summary("Summary"),
             ),
             json!({
@@ -186,12 +186,12 @@ fn every_system_style_has_a_stable_tagged_shape_and_template() {
         ),
         (
             Template::Progress,
-            PresentationStyle::progress(valid_progress()),
-            serde_json::to_value(PresentationStyle::progress(valid_progress())).unwrap(),
+            PresentationStyle::Progress(valid_progress()),
+            serde_json::to_value(PresentationStyle::Progress(valid_progress())).unwrap(),
         ),
         (
             Template::Timer,
-            PresentationStyle::timer(TimerStyle::new(Timer::new(1_000, 2_000), false)),
+            PresentationStyle::Timer(TimerStyle::new(Timer::new(1_000, 2_000), false)),
             json!({
                 "kind": "timer",
                 "value": {
@@ -202,7 +202,7 @@ fn every_system_style_has_a_stable_tagged_shape_and_template() {
         ),
         (
             Template::Metric,
-            PresentationStyle::metric(
+            PresentationStyle::Metric(
                 MetricStyle::new(vec![
                     Metric::new("Steps", MetricValue::integer(1_979, None))
                         .with_semantic_style(SemanticStyle::Info),
@@ -297,7 +297,7 @@ fn rich_progress_accepts_exact_limits_and_rejects_adjacent_values() {
     empty.points.clear();
     assert_invalid(empty.validate());
     let mut invalid_icon = exact_numeric_limit;
-    invalid_icon.start_icon = Some(IconSource::app_file(String::new()));
+    invalid_icon.start_icon = Some(IconSource::AppFile(String::new()));
     assert_invalid(invalid_icon.validate());
 }
 
@@ -324,17 +324,19 @@ fn actions_and_icon_sources_are_closed_unique_and_bounded() {
     assert_invalid(model.validate());
 
     for source in [
-        IconSource::resource("Bad-Resource"),
-        IconSource::resource("9starts_wrong"),
-        IconSource::app_file("/absolute.png"),
-        IconSource::app_file("../escape.png"),
-        IconSource::app_file("liveupdate/../../escape.png"),
-        IconSource::app_file("liveupdate\\escape.png"),
+        IconSource::Resource("Bad-Resource".into()),
+        IconSource::Resource("9starts_wrong".into()),
+        IconSource::AppFile("/absolute.png".into()),
+        IconSource::AppFile("../escape.png".into()),
+        IconSource::AppFile("liveupdate/../../escape.png".into()),
+        IconSource::AppFile("liveupdate\\escape.png".into()),
     ] {
         assert_invalid(source.validate());
     }
-    IconSource::resource("delivery_2").validate().unwrap();
-    IconSource::app_file("liveupdate/images/truck.png")
+    IconSource::Resource("delivery_2".into())
+        .validate()
+        .unwrap();
+    IconSource::AppFile("liveupdate/images/truck.png".into())
         .validate()
         .unwrap();
 }
@@ -349,16 +351,16 @@ fn action_icon_and_boolean_wire_boundaries_are_exact() {
         .collect();
     model.validate().unwrap();
 
-    IconSource::app_file("a".repeat(240)).validate().unwrap();
+    IconSource::AppFile("a".repeat(240)).validate().unwrap();
     for path in [
         String::new(),
         "a".repeat(241),
         "/absolute.png".into(),
         "a\\b".into(),
     ] {
-        assert_invalid(IconSource::app_file(path).validate());
+        assert_invalid(IconSource::AppFile(path).validate());
     }
-    model.large_icon = Some(IconSource::app_file(String::new()));
+    model.large_icon = Some(IconSource::AppFile(String::new()));
     assert_invalid(model.validate());
 
     let mut action = NotificationAction::new("confirm", "Confirm");
@@ -377,7 +379,7 @@ fn metrics_are_finite_labeled_and_have_a_valid_critical_index() {
     let values = vec![
         MetricValue::integer(-12, Some("km".into())),
         MetricValue::decimal(12.5, Some("km".into())),
-        MetricValue::text("Ready"),
+        MetricValue::Text("Ready".into()),
         MetricValue::stopwatch(1_000),
         MetricValue::countdown(2_000),
     ];
@@ -452,7 +454,7 @@ fn timer_metric_and_vendor_values_enforce_exact_bounds() {
     assert_invalid(timer_presentation(1_000, 1_000).validate());
 
     for value in [
-        MetricValue::text(String::new()),
+        MetricValue::Text(String::new()),
         MetricValue::stopwatch(MAX_TIMESTAMP + 1),
         MetricValue::countdown(MAX_TIMESTAMP + 1),
         MetricValue::decimal(f64::from(f32::MAX) * 2.0, None),
@@ -460,7 +462,7 @@ fn timer_metric_and_vendor_values_enforce_exact_bounds() {
     ] {
         assert_invalid(metric(value).validate());
     }
-    let valid_metric = metric(MetricValue::text("x".repeat(64)));
+    let valid_metric = metric(MetricValue::Text("x".repeat(64)));
     MetricStyle::new(vec![valid_metric; MAX_METRICS])
         .with_critical_metric((MAX_METRICS - 1) as u8)
         .validate()
@@ -486,13 +488,13 @@ fn timer_metric_and_vendor_values_enforce_exact_bounds() {
 fn nested_models_reject_unknown_fields_and_enforce_text_limits() {
     let request = v2_start(
         Template::BigText,
-        PresentationStyle::big_text(BigTextStyle::new("설명".repeat(1_000)).with_summary("요약")),
+        PresentationStyle::BigText(BigTextStyle::new("설명".repeat(1_000)).with_summary("요약")),
     );
     request.validate().unwrap();
 
     let mut too_long = request.clone();
     let Some(AndroidPresentation {
-        style: PresentationStyle::BigText { 0: style, .. },
+        style: PresentationStyle::BigText(style),
         ..
     }) = too_long.snapshot.presentation.as_mut()
     else {
@@ -545,9 +547,11 @@ fn a_presentation_without_the_optional_members_keeps_its_wire_shape() {
 fn a_chronometer_runs_beside_every_style_but_the_timer() {
     for style in [
         PresentationStyle::Standard,
-        PresentationStyle::big_text(BigTextStyle::new("A longer explanation")),
-        PresentationStyle::progress(valid_progress()),
-        PresentationStyle::metric(MetricStyle::new(vec![metric(MetricValue::text("42"))])),
+        PresentationStyle::BigText(BigTextStyle::new("A longer explanation")),
+        PresentationStyle::Progress(valid_progress()),
+        PresentationStyle::Metric(MetricStyle::new(vec![metric(MetricValue::Text(
+            "42".into(),
+        ))])),
     ] {
         let template = v2_start(Template::Standard, style.clone())
             .snapshot

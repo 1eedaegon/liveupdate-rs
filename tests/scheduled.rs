@@ -398,17 +398,17 @@ fn scheduled_is_answered_once_and_the_next_check_names_the_start_time() {
     );
     assert!(client.state_changes().unwrap().is_empty());
     driver.take_calls();
-    assert_eq!(client.next_check().unwrap(), NextCheck::at(9_000));
+    assert_eq!(client.next_check().unwrap(), NextCheck::At(9_000));
     assert_eq!(driver.take_calls(), ["read"]);
 
     // The earliest of the start times and the stale times.
     client.start(scheduled("ride:2", 4_000)).unwrap();
     client.state_changes().unwrap();
-    assert_eq!(client.next_check().unwrap(), NextCheck::at(4_000));
+    assert_eq!(client.next_check().unwrap(), NextCheck::At(4_000));
     let stale = request("delivery:1").with_snapshot(snapshot(0).with_stale_at(2_000));
     client.start(stale).unwrap();
     client.state_changes().unwrap();
-    assert_eq!(client.next_check().unwrap(), NextCheck::at(2_000));
+    assert_eq!(client.next_check().unwrap(), NextCheck::At(2_000));
 
     begin(&driver, &ride.id);
     assert_eq!(

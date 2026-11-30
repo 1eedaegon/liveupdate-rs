@@ -13,7 +13,7 @@ use liveupdate::{
 use serde_json::{Value, json};
 
 fn progress(value: u32) -> PresentationStyle {
-    PresentationStyle::progress(
+    PresentationStyle::Progress(
         ProgressStyle::new(value, vec![ProgressSegment::new(100)]).with_styled_by_progress(false),
     )
 }
@@ -267,7 +267,7 @@ fn an_update_cannot_give_a_public_version_to_an_activity_that_is_not_private() {
 #[test]
 fn branding_takes_a_resource_icon_a_color_and_a_short_text() {
     let branded = AndroidPresentation::new(PresentationStyle::Standard)
-        .with_small_icon(IconSource::resource("ic_delivery"))
+        .with_small_icon(IconSource::Resource("ic_delivery".into()))
         .with_accent_color(0xff21_96f3)
         .with_sub_text("x".repeat(64));
     branded.validate().unwrap();
@@ -285,10 +285,10 @@ fn branding_takes_a_resource_icon_a_color_and_a_short_text() {
     for invalid in [
         branded
             .clone()
-            .with_small_icon(IconSource::app_file("icons/delivery.png")),
+            .with_small_icon(IconSource::AppFile("icons/delivery.png".into())),
         branded
             .clone()
-            .with_small_icon(IconSource::resource("Ic-Delivery")),
+            .with_small_icon(IconSource::Resource("Ic-Delivery".into())),
         branded.clone().with_sub_text("x".repeat(65)),
         branded.clone().with_sub_text(String::new()),
     ] {
@@ -410,7 +410,7 @@ fn a_schema_two_update_may_change_the_style_and_the_record_follows_it() {
 
     let arrived = styled(
         1,
-        PresentationStyle::big_text(BigTextStyle::new("Left at the door")),
+        PresentationStyle::BigText(BigTextStyle::new("Left at the door")),
     );
     let updated = client.update(&started.id, arrived.clone()).unwrap();
     assert_eq!(updated.template, Template::BigText);

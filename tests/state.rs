@@ -283,7 +283,7 @@ fn the_next_check_is_now_for_a_due_answer_soon_for_an_awaited_post_then_the_earl
     list_late(&driver, &awaited.id);
     assert_eq!(client.next_check().unwrap(), NextCheck::Soon);
     client.state_changes().unwrap();
-    assert_eq!(client.next_check().unwrap(), NextCheck::at(5_000));
+    assert_eq!(client.next_check().unwrap(), NextCheck::At(5_000));
 
     // A state that an operation already reconciled is due now, until it is asked for.
     driver.edit(|state| state.delay_observation = false);
@@ -292,7 +292,7 @@ fn the_next_check_is_now_for_a_due_answer_soon_for_an_awaited_post_then_the_earl
     client.state_changes().unwrap();
     let timeless = client.start(request("delivery:3")).unwrap();
     client.state_changes().unwrap();
-    assert_eq!(client.next_check().unwrap(), NextCheck::at(3_000));
+    assert_eq!(client.next_check().unwrap(), NextCheck::At(3_000));
 
     // An awaited post comes before any stale time.
     driver.edit(|state| state.delay_observation = true);
@@ -300,7 +300,7 @@ fn the_next_check_is_now_for_a_due_answer_soon_for_an_awaited_post_then_the_earl
     assert_eq!(client.next_check().unwrap(), NextCheck::Soon);
     list_late(&driver, &timeless.id);
     client.list().unwrap();
-    assert_eq!(client.next_check().unwrap(), NextCheck::at(3_000));
+    assert_eq!(client.next_check().unwrap(), NextCheck::At(3_000));
     driver.edit(|state| state.delay_observation = false);
 
     // An activity that a list found stale is due, and once answered has no stale time ahead.
@@ -308,7 +308,7 @@ fn the_next_check_is_now_for_a_due_answer_soon_for_an_awaited_post_then_the_earl
     client.list().unwrap();
     assert_eq!(client.next_check().unwrap(), NextCheck::Now);
     client.state_changes().unwrap();
-    assert_eq!(client.next_check().unwrap(), NextCheck::at(5_000));
+    assert_eq!(client.next_check().unwrap(), NextCheck::At(5_000));
 
     // Nor has one that is over, whose end is due first.
     client.end(&awaited.id, EndPolicy::Immediate).unwrap();

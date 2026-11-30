@@ -125,7 +125,7 @@ fn the_server_builds_only_what_the_lifecycle_would_take_and_what_fcm_carries() {
     // FCM carries 4096 bytes of data, keys and values together.
     assert_eq!(MAX_DATA_BYTES, 4096);
     let long = |length: usize| {
-        let style = PresentationStyle::big_text(BigTextStyle::new("a".repeat(length)));
+        let style = PresentationStyle::BigText(BigTextStyle::new("a".repeat(length)));
         Payload::update(
             "ride:1",
             Snapshot::new(1, "Ride", "On the way")
