@@ -105,6 +105,15 @@ pub struct NotificationAction {
     pub target: Option<ActionTarget>,
 }
 
+setters! { NotificationAction =>
+    with_id(id: String),
+    with_title(title: String),
+    with_icon(icon: Option<IconSource>),
+    with_authentication_required(authentication_required: bool),
+    with_open_url(open_url: Option<String>),
+    with_target(target: Option<ActionTarget>),
+}
+
 impl NotificationAction {
     /// An action that queues an event, without an icon, a link, a target or authentication.
     #[must_use]
@@ -160,6 +169,12 @@ pub struct ActionTarget {
     pub action: Option<String>,
 }
 
+setters! { ActionTarget =>
+    with_kind(kind: TargetKind),
+    with_component(component: String),
+    with_action(action: Option<String>),
+}
+
 impl ActionTarget {
     /// The component of `kind` named `component`, without an intent action.
     #[must_use]
@@ -211,6 +226,11 @@ pub struct BigTextStyle {
     pub summary: Option<String>,
 }
 
+setters! { BigTextStyle =>
+    with_text(text: String),
+    with_summary(summary: Option<String>),
+}
+
 impl BigTextStyle {
     /// The expanded text, without a summary.
     #[must_use]
@@ -248,6 +268,13 @@ pub struct ProgressSegment {
     pub semantic_style: Option<SemanticStyle>,
 }
 
+setters! { ProgressSegment =>
+    with_length(length: u32),
+    with_id(id: Option<u32>),
+    with_color(color: Option<u32>),
+    with_semantic_style(semantic_style: Option<SemanticStyle>),
+}
+
 impl ProgressSegment {
     /// A segment of `length`, without an id and in the system's color.
     #[must_use]
@@ -276,6 +303,13 @@ pub struct ProgressPoint {
     /// Optional API 37 semantic styling.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub semantic_style: Option<SemanticStyle>,
+}
+
+setters! { ProgressPoint =>
+    with_position(position: u32),
+    with_id(id: Option<u32>),
+    with_color(color: Option<u32>),
+    with_semantic_style(semantic_style: Option<SemanticStyle>),
 }
 
 impl ProgressPoint {
@@ -318,6 +352,17 @@ pub struct ProgressStyle {
     /// Optional icon tracking current progress.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tracker_icon: Option<IconSource>,
+}
+
+setters! { ProgressStyle =>
+    with_progress(progress: u32),
+    with_indeterminate(indeterminate: bool),
+    with_styled_by_progress(styled_by_progress: bool),
+    with_segments(segments: Vec<ProgressSegment>),
+    with_points(points: Vec<ProgressPoint>),
+    with_start_icon(start_icon: Option<IconSource>),
+    with_end_icon(end_icon: Option<IconSource>),
+    with_tracker_icon(tracker_icon: Option<IconSource>),
 }
 
 impl ProgressStyle {
@@ -403,6 +448,11 @@ pub struct TimerStyle {
     pub timer: Timer,
     /// Count down to the end; otherwise count up from the start.
     pub counts_down: bool,
+}
+
+setters! { TimerStyle =>
+    with_timer(timer: Timer),
+    with_counts_down(counts_down: bool),
 }
 
 impl TimerStyle {
@@ -495,6 +545,12 @@ pub struct Metric {
     pub semantic_style: Option<SemanticStyle>,
 }
 
+setters! { Metric =>
+    with_label(label: String),
+    with_value(value: MetricValue),
+    with_semantic_style(semantic_style: Option<SemanticStyle>),
+}
+
 impl Metric {
     /// A labeled value without semantic styling.
     #[must_use]
@@ -524,6 +580,11 @@ pub struct MetricStyle {
     /// Optional zero-based critical metric used by compact surfaces.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub critical_metric: Option<u8>,
+}
+
+setters! { MetricStyle =>
+    with_metrics(metrics: Vec<Metric>),
+    with_critical_metric(critical_metric: Option<u8>),
 }
 
 impl MetricStyle {
@@ -606,6 +667,11 @@ pub struct SamsungNowBar {
     pub secondary: Option<String>,
 }
 
+setters! { SamsungNowBar =>
+    with_primary(primary: Option<String>),
+    with_secondary(secondary: Option<String>),
+}
+
 impl SamsungNowBar {
     fn validate(&self) -> Result<()> {
         if !valid_optional_text(self.primary.as_deref(), MAX_SAMSUNG_PRIMARY)
@@ -625,6 +691,11 @@ pub struct PublicVersion {
     pub title: String,
     /// Status, limited to 240 Unicode scalar values.
     pub status: String,
+}
+
+setters! { PublicVersion =>
+    with_title(title: String),
+    with_status(status: String),
 }
 
 impl PublicVersion {
@@ -707,9 +778,27 @@ pub struct AndroidPresentation {
     pub watch_mirror: bool,
 }
 
+setters! { AndroidPresentation =>
+    with_style(style: PresentationStyle),
+    with_short_critical_text(short_critical_text: Option<String>),
+    with_large_icon(large_icon: Option<IconSource>),
+    with_actions(actions: Vec<NotificationAction>),
+    with_samsung_now_bar(samsung_now_bar: Option<SamsungNowBar>),
+    with_chronometer(chronometer: Option<TimerStyle>),
+    with_open_url(open_url: Option<String>),
+    with_alert(alert: bool),
+    with_public_version(public_version: Option<PublicVersion>),
+    with_small_icon(small_icon: Option<IconSource>),
+    with_accent_color(accent_color: Option<u32>),
+    with_sub_text(sub_text: Option<String>),
+    with_wear_ongoing_activity(wear_ongoing_activity: bool),
+    with_local_only(local_only: bool),
+    with_watch_mirror(watch_mirror: bool),
+}
+
 impl AndroidPresentation {
-    /// A presentation of `style` with none of the optional members, to build on:
-    /// `AndroidPresentation { large_icon: Some(icon), ..AndroidPresentation::new(style) }`. It
+    /// A presentation of `style` with none of the optional members, to build on with its setters:
+    /// `AndroidPresentation::new(style).with_large_icon(icon)`. It
     /// carries a watch's Ongoing Activity, as every presentation that does not turn it off.
     #[must_use]
     pub fn new(style: PresentationStyle) -> Self {

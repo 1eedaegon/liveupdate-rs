@@ -10,10 +10,8 @@
 //! ```
 //! use liveupdate::{AndroidPresentation, PresentationStyle, Snapshot, push::{DATA_KEY, Payload}};
 //!
-//! let snapshot = Snapshot {
-//!     presentation: Some(AndroidPresentation::new(PresentationStyle::Standard)),
-//!     ..Snapshot::new(3, "Ride", "2 minutes away")
-//! };
+//! let snapshot = Snapshot::new(3, "Ride", "2 minutes away")
+//!     .with_presentation(AndroidPresentation::new(PresentationStyle::Standard));
 //! let data = Payload::update("ride:42", snapshot).to_data()?;
 //! assert!(data[DATA_KEY].contains("\"command\":\"update\""));
 //! # Ok::<(), liveupdate::Error>(())

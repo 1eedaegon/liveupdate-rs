@@ -36,7 +36,44 @@ pub struct DriverRecord {
     pub reported_state: Option<ActivityState>,
 }
 
+setters! { DriverRecord =>
+    with_id(id: String),
+    with_origin(origin: StartRequest),
+    with_snapshot(snapshot: Snapshot),
+    with_state(state: ActivityState),
+    with_promotion_requested(promotion_requested: bool),
+    with_promotion_state(promotion_state: PromotionState),
+    with_awaiting_observation(awaiting_observation: bool),
+    with_post_failed(post_failed: bool),
+    with_dismiss_at(dismiss_at: Option<u64>),
+    with_reported_state(reported_state: Option<ActivityState>),
+}
+
 impl DriverRecord {
+    /// A stored receipt of `origin`, to build on. Its snapshot is the origin's; it awaits no
+    /// observation, no post of it failed, and it has no end time and no state answered yet.
+    #[must_use]
+    pub fn new(
+        id: impl Into<String>,
+        origin: StartRequest,
+        state: ActivityState,
+        promotion_requested: bool,
+        promotion_state: PromotionState,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            snapshot: origin.snapshot.clone(),
+            origin,
+            state,
+            promotion_requested,
+            promotion_state,
+            awaiting_observation: false,
+            post_failed: false,
+            dismiss_at: None,
+            reported_state: None,
+        }
+    }
+
     pub(crate) fn terminal(&self) -> bool {
         matches!(self.state, ActivityState::Ended | ActivityState::Dismissed)
     }
@@ -75,6 +112,11 @@ pub struct StartReport {
     pub outcome: StartOutcome,
 }
 
+setters! { StartReport =>
+    with_id(id: String),
+    with_outcome(outcome: StartOutcome),
+}
+
 impl StartReport {
     /// The report of one scheduled start.
     #[must_use]
@@ -111,6 +153,14 @@ pub struct Observation {
     pub promotion_requested: bool,
     /// Promotion state derived from Android notification flags.
     pub promotion_state: PromotionState,
+}
+
+setters! { Observation =>
+    with_id(id: String),
+    with_snapshot(snapshot: Snapshot),
+    with_state(state: ActivityState),
+    with_promotion_requested(promotion_requested: bool),
+    with_promotion_state(promotion_state: PromotionState),
 }
 
 impl Observation {

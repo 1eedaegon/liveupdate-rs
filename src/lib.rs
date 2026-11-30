@@ -10,10 +10,10 @@
 //! Platform selection belongs to callers that combine this Android core with
 //! other backends, so the core does not expose a backend discriminator.
 //!
-//! A later version adds members to the structs and variants to the enums. Neither breaks code that
-//! builds its requests on the constructors ([`StartRequest::new`], [`Snapshot::new`],
-//! [`AndroidPresentation::new`] and those of the styles) with the struct update syntax, and matches
-//! the enums with a `_` arm.
+//! A later minor version may add members to the structs and variants to the enums. Neither breaks
+//! code that builds its values on the constructors ([`StartRequest::new`], [`Snapshot::new`],
+//! [`AndroidPresentation::new`] and those of the styles) and the `with_*` setters, and matches the
+//! enums with a `_` arm.
 //!
 //! ```compile_fail
 //! use liveupdate::Backend;
@@ -22,6 +22,37 @@
 // A value that is not there is an error to answer, and no reason to end the host's process. Tests may
 // unwrap: a test that panics has failed.
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
+
+/// `with_<member>` for each listed public member of a struct, so that code outside the crate builds
+/// the struct, which is `#[non_exhaustive]`, on its constructor or its default. A setter takes what
+/// converts into the member, and an integer as it is: `impl Into<u64>` takes no bare literal, since
+/// every narrower integer converts into it too.
+macro_rules! setters {
+    ($type:ident => $($setter:ident($member:ident: $($value:tt)+)),+ $(,)?) => {
+        impl $type {
+            $(setters!(@setter $setter $member $($value)+);)+
+        }
+    };
+    (@setter $setter:ident $member:ident u8) => { setters!(@exact $setter $member u8); };
+    (@setter $setter:ident $member:ident u32) => { setters!(@exact $setter $member u32); };
+    (@setter $setter:ident $member:ident u64) => { setters!(@exact $setter $member u64); };
+    (@setter $setter:ident $member:ident $($value:tt)+) => {
+        #[doc = concat!("Sets [`", stringify!($member), "`](Self::", stringify!($member), "), and returns the value.")]
+        #[must_use]
+        pub fn $setter(mut self, $member: impl Into<$($value)+>) -> Self {
+            self.$member = $member.into();
+            self
+        }
+    };
+    (@exact $setter:ident $member:ident $value:ty) => {
+        #[doc = concat!("Sets [`", stringify!($member), "`](Self::", stringify!($member), "), and returns the value.")]
+        #[must_use]
+        pub fn $setter(mut self, $member: $value) -> Self {
+            self.$member = $member;
+            self
+        }
+    };
+}
 
 mod bridge;
 mod client;

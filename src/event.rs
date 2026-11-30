@@ -65,6 +65,13 @@ pub struct ActivityEvent {
     pub kind: EventKind,
 }
 
+setters! { ActivityEvent =>
+    with_sequence(sequence: u64),
+    with_activity_id(activity_id: String),
+    with_occurred_at(occurred_at: u64),
+    with_kind(kind: EventKind),
+}
+
 impl ActivityEvent {
     /// An event, as a driver reports it.
     #[must_use]
@@ -124,6 +131,11 @@ pub struct EventBatch {
     pub events: Vec<ActivityEvent>,
     /// Number of oldest events discarded since the previous drain.
     pub dropped: u64,
+}
+
+setters! { EventBatch =>
+    with_events(events: Vec<ActivityEvent>),
+    with_dropped(dropped: u64),
 }
 
 impl EventBatch {

@@ -35,6 +35,11 @@ pub struct Error {
     pub message: String,
 }
 
+setters! { Error =>
+    with_code(code: ErrorCode),
+    with_message(message: String),
+}
+
 impl Error {
     /// Creates an error for a driver implementation or integration boundary.
     #[must_use]
