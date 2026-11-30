@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refuses a push whose Rust code is not formatted, as CI would. Run `cargo fmt` and commit, then push again.
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+for manifest in Cargo.toml android/native-test/Cargo.toml tests/android/consumer/rust/Cargo.toml; do
+  if ! cargo fmt --manifest-path "$manifest" --all -- --check >/dev/null 2>&1; then
+    echo "pre-push: $manifest is not formatted: run cargo fmt --manifest-path $manifest and commit" >&2
+    exit 1
+  fi
+done

@@ -24,3 +24,15 @@ keystore.properties
 
 # cargo-mutants output.
 mutants.out*/
+
+# Credentials that tools leave beside a checkout.
+*.pem
+*.key
+credentials.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# A Claude Code session's own files.
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
