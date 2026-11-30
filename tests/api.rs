@@ -450,7 +450,7 @@ fn every_member_of_a_request_has_a_setter() {
     let timer = Timer::new(1, 2).with_started_at(3).with_ends_at(4);
     assert_eq!((timer.started_at, timer.ends_at), (3, 4));
 
-    let icon = |name: &str| IconSource::Resource(name.into());
+    let icon = |name: &str| IconSource::resource(name);
     let presentation = AndroidPresentation::new(PresentationStyle::Standard);
     let snapshot = Snapshot::new(1, "Title", "Status")
         .with_revision(2)
@@ -563,12 +563,12 @@ fn every_member_of_a_request_has_a_setter() {
     assert_eq!(timer_style.timer, Timer::new(3, 4));
     assert!(timer_style.counts_down);
 
-    let metric = Metric::new("Label", MetricValue::Text("1".into()))
+    let metric = Metric::new("Label", MetricValue::text("1"))
         .with_label("Other label")
-        .with_value(MetricValue::Text("2".into()))
+        .with_value(MetricValue::text("2"))
         .with_semantic_style(SemanticStyle::Info);
     assert_eq!(metric.label, "Other label");
-    assert_eq!(metric.value, MetricValue::Text("2".into()));
+    assert_eq!(metric.value, MetricValue::text("2"));
     assert_eq!(metric.semantic_style, Some(SemanticStyle::Info));
 
     let metrics = MetricStyle::new(Vec::new())
@@ -589,7 +589,7 @@ fn every_member_of_a_request_has_a_setter() {
     assert_eq!(public_version.title, "Other title");
     assert_eq!(public_version.status, "Other status");
 
-    let style = PresentationStyle::BigText(big_text);
+    let style = PresentationStyle::big_text(big_text);
     let presentation = AndroidPresentation::new(PresentationStyle::Standard)
         .with_style(style.clone())
         .with_short_critical_text("60%")
@@ -836,7 +836,7 @@ fn a_constructor_takes_what_is_required_and_sets_nothing_else() {
         assert_eq!(style.counts_down, counts_down);
     }
 
-    let value = MetricValue::Text("42".into());
+    let value = MetricValue::text("42");
     let metric = Metric::new("Label", value.clone());
     assert_eq!(metric.label, "Label");
     assert_eq!(metric.value, value);
@@ -1038,21 +1038,21 @@ fn a_start_request_takes_its_schema_version_and_its_template_from_its_snapshot()
     let styles = [
         (PresentationStyle::Standard, Template::Standard),
         (
-            PresentationStyle::BigText(BigTextStyle::new("Text")),
+            PresentationStyle::big_text(BigTextStyle::new("Text")),
             Template::BigText,
         ),
         (
-            PresentationStyle::Progress(ProgressStyle::new(1, vec![ProgressSegment::new(2)])),
+            PresentationStyle::progress(ProgressStyle::new(1, vec![ProgressSegment::new(2)])),
             Template::Progress,
         ),
         (
-            PresentationStyle::Timer(TimerStyle::new(Timer::new(1, 2), true)),
+            PresentationStyle::timer(TimerStyle::new(Timer::new(1, 2), true)),
             Template::Timer,
         ),
         (
-            PresentationStyle::Metric(MetricStyle::new(vec![Metric::new(
+            PresentationStyle::metric(MetricStyle::new(vec![Metric::new(
                 "Label",
-                MetricValue::Text("42".into()),
+                MetricValue::text("42"),
             )])),
             Template::Metric,
         ),
@@ -1095,7 +1095,7 @@ fn what_the_constructors_build_is_written_as_the_smallest_json() {
         Fallback::Notification,
         Visibility::Private,
         Snapshot::new(0, "Title", "Status").with_presentation(
-            AndroidPresentation::new(PresentationStyle::Progress(
+            AndroidPresentation::new(PresentationStyle::progress(
                 ProgressStyle::new(1, vec![ProgressSegment::new(2)])
                     .with_points(vec![ProgressPoint::new(1)]),
             ))

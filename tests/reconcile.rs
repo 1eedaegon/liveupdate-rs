@@ -13,7 +13,7 @@ use liveupdate::{
 /// Content of schema version 2 with the long text `text`.
 fn text_snapshot(revision: u64, text: &str) -> Snapshot {
     common::bare_snapshot(revision).with_presentation(AndroidPresentation::new(
-        PresentationStyle::BigText(BigTextStyle::new(text)),
+        PresentationStyle::big_text(BigTextStyle::new(text)),
     ))
 }
 

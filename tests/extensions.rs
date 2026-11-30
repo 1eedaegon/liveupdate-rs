@@ -13,7 +13,7 @@ use liveupdate::{
 use serde_json::{Value, json};
 
 fn progress(value: u32) -> PresentationStyle {
-    PresentationStyle::Progress(
+    PresentationStyle::progress(
         ProgressStyle::new(value, vec![ProgressSegment::new(100)]).with_styled_by_progress(false),
     )
 }
@@ -93,10 +93,9 @@ fn a_link_is_an_absolute_printable_ascii_url_with_an_allowed_lowercase_scheme() 
 #[test]
 fn links_have_a_stable_wire_shape_and_are_left_out_when_unset() {
     let opening = AndroidPresentation::new(PresentationStyle::Standard)
-        .with_open_url("myapp://orders/42".to_owned())
+        .with_open_url("myapp://orders/42")
         .with_actions(vec![
-            NotificationAction::new("track", "Track")
-                .with_open_url("myapp://orders/42/map".to_owned()),
+            NotificationAction::new("track", "Track").with_open_url("myapp://orders/42/map"),
             NotificationAction::new("cancel", "Cancel"),
         ]);
     let wire = serde_json::to_value(&opening).unwrap();
@@ -123,13 +122,8 @@ fn an_opened_event_names_its_action_only_when_one_opened_the_application() {
     let event =
         |sequence, kind| ActivityEvent::new(sequence, "activity-id", 1_700_000_000_000, kind);
     let batch = EventBatch::default().with_events(vec![
-        event(1, EventKind::Opened { action_id: None }),
-        event(
-            2,
-            EventKind::Opened {
-                action_id: Some("track".into()),
-            },
-        ),
+        event(1, EventKind::opened(None)),
+        event(2, EventKind::opened(Some("track".into()))),
     ]);
     let wire = serde_json::to_value(&batch).unwrap();
     assert_eq!(wire["events"][0]["kind"], json!({ "kind": "opened" }));
@@ -143,12 +137,7 @@ fn an_opened_event_names_its_action_only_when_one_opened_the_application() {
     );
     batch.validate().unwrap();
 
-    let invalid = event(
-        1,
-        EventKind::Opened {
-            action_id: Some("not valid".into()),
-        },
-    );
+    let invalid = event(1, EventKind::opened(Some("not valid".into())));
     assert_invalid(invalid.validate());
     // An action id is all an opened event says: another member is not read.
     let mut later = wire;
@@ -278,7 +267,7 @@ fn an_update_cannot_give_a_public_version_to_an_activity_that_is_not_private() {
 #[test]
 fn branding_takes_a_resource_icon_a_color_and_a_short_text() {
     let branded = AndroidPresentation::new(PresentationStyle::Standard)
-        .with_small_icon(IconSource::Resource("ic_delivery".into()))
+        .with_small_icon(IconSource::resource("ic_delivery"))
         .with_accent_color(0xff21_96f3)
         .with_sub_text("x".repeat(64));
     branded.validate().unwrap();
@@ -296,10 +285,10 @@ fn branding_takes_a_resource_icon_a_color_and_a_short_text() {
     for invalid in [
         branded
             .clone()
-            .with_small_icon(IconSource::AppFile("icons/delivery.png".into())),
+            .with_small_icon(IconSource::app_file("icons/delivery.png")),
         branded
             .clone()
-            .with_small_icon(IconSource::Resource("Ic-Delivery".into())),
+            .with_small_icon(IconSource::resource("Ic-Delivery")),
         branded.clone().with_sub_text("x".repeat(65)),
         branded.clone().with_sub_text(String::new()),
     ] {
@@ -404,9 +393,7 @@ fn the_foreground_placement_needs_its_capability_and_one_live_activity_has_it() 
 
     // A holder whose last content still stays, or whose notification the user removed, is not live.
     driver.edit(|state| state.capabilities.presentation.delayed_end = true);
-    client
-        .end(&next.id, EndPolicy::After { at: 5_000 })
-        .unwrap();
+    client.end(&next.id, EndPolicy::after(5_000)).unwrap();
     let third = client.start(foreground_request("ride:3")).unwrap();
     driver.dismiss(&third.id);
     client.start(foreground_request("ride:4")).unwrap();
@@ -423,7 +410,7 @@ fn a_schema_two_update_may_change_the_style_and_the_record_follows_it() {
 
     let arrived = styled(
         1,
-        PresentationStyle::BigText(BigTextStyle::new("Left at the door")),
+        PresentationStyle::big_text(BigTextStyle::new("Left at the door")),
     );
     let updated = client.update(&started.id, arrived.clone()).unwrap();
     assert_eq!(updated.template, Template::BigText);
@@ -489,9 +476,7 @@ fn a_delayed_end_posts_the_last_content_in_its_final_form() {
     );
     driver.take_calls();
 
-    let ended = client
-        .end(&started.id, EndPolicy::After { at: 5_000 })
-        .unwrap();
+    let ended = client.end(&started.id, EndPolicy::after(5_000)).unwrap();
 
     assert_eq!(ended.state, ActivityState::Ended);
     assert_eq!(
@@ -520,9 +505,7 @@ fn a_delayed_end_posts_the_last_content_in_its_final_form() {
     assert_eq!(client.list().unwrap()[0].state, ActivityState::Ended);
     driver.edit(|state| state.capabilities.presentation.delayed_end = false);
     driver.take_calls();
-    let again = client
-        .end(&started.id, EndPolicy::After { at: 9_000 })
-        .unwrap();
+    let again = client.end(&started.id, EndPolicy::after(9_000)).unwrap();
     assert_eq!(again.state, ActivityState::Ended);
     assert_eq!(driver.take_calls(), ["read", "observe"]);
     assert_eq!(driver.counts(), (2, 0));
@@ -546,9 +529,7 @@ fn a_delayed_end_does_not_post_what_the_user_removed_and_a_failed_final_post_is_
     driver.dismiss(&removed.id);
     assert_eq!(client.list().unwrap()[0].state, ActivityState::Dismissed);
 
-    let ended = client
-        .end(&removed.id, EndPolicy::After { at: 5_000 })
-        .unwrap();
+    let ended = client.end(&removed.id, EndPolicy::after(5_000)).unwrap();
     assert_eq!(ended.state, ActivityState::Ended);
     assert_eq!(driver.records()[0].dismiss_at, None);
     assert_eq!(driver.counts(), (1, 1));
@@ -557,7 +538,7 @@ fn a_delayed_end_does_not_post_what_the_user_removed_and_a_failed_final_post_is_
     let failing = client.start(request("delivery:2")).unwrap();
     driver.edit(|state| state.fail_next_post = true);
     assert_code(
-        client.end(&failing.id, EndPolicy::After { at: 5_000 }),
+        client.end(&failing.id, EndPolicy::after(5_000)),
         ErrorCode::NativeError,
     );
     let stored = driver

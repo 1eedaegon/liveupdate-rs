@@ -96,14 +96,10 @@ fn a_batch_of_a_later_adapter_is_read_with_the_kinds_this_version_does_not_know(
     let read = answering(success(batch)).drain_events().unwrap();
 
     let expected = [
-        EventKind::Action {
-            action_id: "confirm".into(),
-        },
+        EventKind::action("confirm"),
         EventKind::Unknown,
         EventKind::Dismissed,
-        EventKind::Opened {
-            action_id: Some("track".into()),
-        },
+        EventKind::opened(Some("track".into())),
     ];
     assert_eq!(read.dropped, 2);
     assert_eq!(read.events.len(), expected.len());

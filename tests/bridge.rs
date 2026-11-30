@@ -372,9 +372,9 @@ fn a_post_the_adapter_refuses_over_the_bridge_holds_neither_the_key_nor_the_revi
 
 fn time_metrics(started_at: u64, ends_at: u64) -> StartRequest {
     let metric = |label: &str, value| Metric::new(label, value);
-    let style = PresentationStyle::Metric(MetricStyle::new(vec![
-        metric("Elapsed", MetricValue::Stopwatch { started_at }),
-        metric("Left", MetricValue::Countdown { ends_at }),
+    let style = PresentationStyle::metric(MetricStyle::new(vec![
+        metric("Elapsed", MetricValue::stopwatch(started_at)),
+        metric("Left", MetricValue::countdown(ends_at)),
     ]));
     let origin = record().origin;
     let mut snapshot = origin

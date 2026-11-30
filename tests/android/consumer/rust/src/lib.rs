@@ -123,8 +123,8 @@ fn now() -> u64 {
 /// The ride's content at `revision`: a progress bar, the application's own icons, a button that opens a
 /// screen and one that asks to unlock first.
 fn ride(revision: u64, progress: u32, carried: bool) -> Snapshot {
-    let icon = IconSource::Resource(ICON.into());
-    let style = PresentationStyle::Progress(ProgressStyle::new(
+    let icon = IconSource::resource(ICON);
+    let style = PresentationStyle::progress(ProgressStyle::new(
         progress,
         vec![ProgressSegment::new(100)],
     ));
@@ -135,7 +135,7 @@ fn ride(revision: u64, progress: u32, carried: bool) -> Snapshot {
             .with_short_critical_text(format!("{progress}%"))
             .with_actions(vec![
                 NotificationAction::new("track", "Track")
-                    .with_open_url("liveupdate-consumer://order/42".to_owned()),
+                    .with_open_url("liveupdate-consumer://order/42"),
                 NotificationAction::new("pay", "Pay").with_authentication_required(true),
             ])
             .with_wear_ongoing_activity(carried),
@@ -225,7 +225,7 @@ fn run(scenario: &str, input: &str) -> Result<Value> {
                 return Ok(brief(&updated));
             }
             // At once after the update: the last content, which stays a minute.
-            let ended = client.end(&record.id, EndPolicy::After { at: now() + 60_000 })?;
+            let ended = client.end(&record.id, EndPolicy::after(now() + 60_000))?;
             Ok(json!([brief(&updated), brief(&ended)]))
         }
         "schedule" => {
@@ -282,10 +282,9 @@ fn run(scenario: &str, input: &str) -> Result<Value> {
             let Some(record) = live(MIRRORED)? else {
                 return Ok(Value::Null);
             };
-            Ok(brief(&client.end(
-                &record.id,
-                EndPolicy::After { at: now() + 60_000 },
-            )?))
+            Ok(brief(
+                &client.end(&record.id, EndPolicy::after(now() + 60_000))?,
+            ))
         }
         // What the application's server sends for the ride, as `consumer.sh` hands it to the push's receiver.
         #[cfg(feature = "push")]
@@ -343,8 +342,8 @@ mod recorder {
         )
         .with_presentation(
             AndroidPresentation::new(PresentationStyle::Standard)
-                .with_small_icon(IconSource::Resource(ICON.into()))
-                .with_short_critical_text(if recording { "REC" } else { "LISTEN" }.to_owned())
+                .with_small_icon(IconSource::resource(ICON))
+                .with_short_critical_text(if recording { "REC" } else { "LISTEN" })
                 .with_actions(vec![record, discard]),
         )
     }

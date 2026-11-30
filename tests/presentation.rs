@@ -14,16 +14,16 @@ fn legacy_snapshot() -> Snapshot {
 
 fn presentation(style: PresentationStyle) -> AndroidPresentation {
     AndroidPresentation::new(style)
-        .with_short_critical_text("25%".to_owned())
-        .with_large_icon(IconSource::Resource("delivery_large".into()))
+        .with_short_critical_text("25%")
+        .with_large_icon(IconSource::resource("delivery_large"))
         .with_actions(vec![
             NotificationAction::new("cancel", "Cancel")
-                .with_icon(IconSource::Resource("cancel_action".into())),
+                .with_icon(IconSource::resource("cancel_action")),
         ])
         .with_samsung_now_bar(
             SamsungNowBar::default()
-                .with_primary("Order".to_owned())
-                .with_secondary("Preparing".to_owned()),
+                .with_primary("Order")
+                .with_secondary("Preparing"),
         )
 }
 
@@ -63,9 +63,9 @@ fn valid_progress() -> ProgressStyle {
             .with_color(0xffff0000)
             .with_semantic_style(SemanticStyle::Danger),
     ])
-    .with_start_icon(IconSource::Resource("shop".into()))
-    .with_end_icon(IconSource::Resource("home".into()))
-    .with_tracker_icon(IconSource::AppFile("liveupdate/truck.png".into()))
+    .with_start_icon(IconSource::resource("shop"))
+    .with_end_icon(IconSource::resource("home"))
+    .with_tracker_icon(IconSource::app_file("liveupdate/truck.png"))
 }
 
 fn exact_numeric_progress() -> ProgressStyle {
@@ -98,7 +98,7 @@ fn metric(value: MetricValue) -> Metric {
 }
 
 fn timer_presentation(started_at: u64, ends_at: u64) -> AndroidPresentation {
-    presentation(PresentationStyle::Timer(TimerStyle::new(
+    presentation(PresentationStyle::timer(TimerStyle::new(
         Timer::new(started_at, ends_at),
         true,
     )))
@@ -148,7 +148,7 @@ fn schema_versions_cannot_mix_legacy_and_rich_presentations() {
 
     let mut rich_under_v1 = v2_start(
         Template::Progress,
-        PresentationStyle::Progress(valid_progress()),
+        PresentationStyle::progress(valid_progress()),
     );
     rich_under_v1.schema_version = 1;
     assert_invalid(rich_under_v1.validate());
@@ -159,7 +159,7 @@ fn schema_versions_cannot_mix_legacy_and_rich_presentations() {
 
     let mut mixed = v2_start(
         Template::Progress,
-        PresentationStyle::Progress(valid_progress()),
+        PresentationStyle::progress(valid_progress()),
     );
     mixed.snapshot.progress = Some(0.5);
     assert_invalid(mixed.validate());
@@ -176,8 +176,8 @@ fn every_system_style_has_a_stable_tagged_shape_and_template() {
         ),
         (
             Template::BigText,
-            PresentationStyle::BigText(
-                BigTextStyle::new("A longer explanation").with_summary("Summary".to_owned()),
+            PresentationStyle::big_text(
+                BigTextStyle::new("A longer explanation").with_summary("Summary"),
             ),
             json!({
                 "kind": "bigText",
@@ -186,12 +186,12 @@ fn every_system_style_has_a_stable_tagged_shape_and_template() {
         ),
         (
             Template::Progress,
-            PresentationStyle::Progress(valid_progress()),
-            serde_json::to_value(PresentationStyle::Progress(valid_progress())).unwrap(),
+            PresentationStyle::progress(valid_progress()),
+            serde_json::to_value(PresentationStyle::progress(valid_progress())).unwrap(),
         ),
         (
             Template::Timer,
-            PresentationStyle::Timer(TimerStyle::new(Timer::new(1_000, 2_000), false)),
+            PresentationStyle::timer(TimerStyle::new(Timer::new(1_000, 2_000), false)),
             json!({
                 "kind": "timer",
                 "value": {
@@ -202,16 +202,10 @@ fn every_system_style_has_a_stable_tagged_shape_and_template() {
         ),
         (
             Template::Metric,
-            PresentationStyle::Metric(
+            PresentationStyle::metric(
                 MetricStyle::new(vec![
-                    Metric::new(
-                        "Steps",
-                        MetricValue::Integer {
-                            value: 1_979,
-                            unit: None,
-                        },
-                    )
-                    .with_semantic_style(SemanticStyle::Info),
+                    Metric::new("Steps", MetricValue::integer(1_979, None))
+                        .with_semantic_style(SemanticStyle::Info),
                 ])
                 .with_critical_metric(0),
             ),
@@ -303,7 +297,7 @@ fn rich_progress_accepts_exact_limits_and_rejects_adjacent_values() {
     empty.points.clear();
     assert_invalid(empty.validate());
     let mut invalid_icon = exact_numeric_limit;
-    invalid_icon.start_icon = Some(IconSource::AppFile(String::new()));
+    invalid_icon.start_icon = Some(IconSource::app_file(String::new()));
     assert_invalid(invalid_icon.validate());
 }
 
@@ -330,19 +324,17 @@ fn actions_and_icon_sources_are_closed_unique_and_bounded() {
     assert_invalid(model.validate());
 
     for source in [
-        IconSource::Resource("Bad-Resource".into()),
-        IconSource::Resource("9starts_wrong".into()),
-        IconSource::AppFile("/absolute.png".into()),
-        IconSource::AppFile("../escape.png".into()),
-        IconSource::AppFile("liveupdate/../../escape.png".into()),
-        IconSource::AppFile("liveupdate\\escape.png".into()),
+        IconSource::resource("Bad-Resource"),
+        IconSource::resource("9starts_wrong"),
+        IconSource::app_file("/absolute.png"),
+        IconSource::app_file("../escape.png"),
+        IconSource::app_file("liveupdate/../../escape.png"),
+        IconSource::app_file("liveupdate\\escape.png"),
     ] {
         assert_invalid(source.validate());
     }
-    IconSource::Resource("delivery_2".into())
-        .validate()
-        .unwrap();
-    IconSource::AppFile("liveupdate/images/truck.png".into())
+    IconSource::resource("delivery_2").validate().unwrap();
+    IconSource::app_file("liveupdate/images/truck.png")
         .validate()
         .unwrap();
 }
@@ -357,16 +349,16 @@ fn action_icon_and_boolean_wire_boundaries_are_exact() {
         .collect();
     model.validate().unwrap();
 
-    IconSource::AppFile("a".repeat(240)).validate().unwrap();
+    IconSource::app_file("a".repeat(240)).validate().unwrap();
     for path in [
         String::new(),
         "a".repeat(241),
         "/absolute.png".into(),
         "a\\b".into(),
     ] {
-        assert_invalid(IconSource::AppFile(path).validate());
+        assert_invalid(IconSource::app_file(path).validate());
     }
-    model.large_icon = Some(IconSource::AppFile(String::new()));
+    model.large_icon = Some(IconSource::app_file(String::new()));
     assert_invalid(model.validate());
 
     let mut action = NotificationAction::new("confirm", "Confirm");
@@ -383,40 +375,19 @@ fn action_icon_and_boolean_wire_boundaries_are_exact() {
 #[test]
 fn metrics_are_finite_labeled_and_have_a_valid_critical_index() {
     let values = vec![
-        MetricValue::Integer {
-            value: -12,
-            unit: Some("km".into()),
-        },
-        MetricValue::Decimal {
-            value: 12.5,
-            unit: Some("km".into()),
-        },
-        MetricValue::Text("Ready".into()),
-        MetricValue::Stopwatch { started_at: 1_000 },
-        MetricValue::Countdown { ends_at: 2_000 },
+        MetricValue::integer(-12, Some("km".into())),
+        MetricValue::decimal(12.5, Some("km".into())),
+        MetricValue::text("Ready"),
+        MetricValue::stopwatch(1_000),
+        MetricValue::countdown(2_000),
     ];
     for value in values {
         Metric::new("Distance", value).validate().unwrap();
     }
 
-    assert_invalid(
-        Metric::new(
-            "Distance",
-            MetricValue::Decimal {
-                value: f64::NAN,
-                unit: None,
-            },
-        )
-        .validate(),
-    );
+    assert_invalid(Metric::new("Distance", MetricValue::decimal(f64::NAN, None)).validate());
 
-    let metric = Metric::new(
-        "Steps",
-        MetricValue::Integer {
-            value: 42,
-            unit: None,
-        },
-    );
+    let metric = Metric::new("Steps", MetricValue::integer(42, None));
     for count in [0, MAX_METRICS + 1] {
         let style = MetricStyle::new(vec![metric.clone(); count]);
         assert_invalid(style.validate());
@@ -434,12 +405,12 @@ fn a_stopwatch_and_a_countdown_metric_are_written_in_the_adapters_names_and_the_
  {
     let cases = [
         (
-            MetricValue::Stopwatch { started_at: 1_000 },
+            MetricValue::stopwatch(1_000),
             json!({ "kind": "stopwatch", "value": { "startedAt": 1000 } }),
             json!({ "kind": "stopwatch", "value": { "started_at": 1000 } }),
         ),
         (
-            MetricValue::Countdown { ends_at: 2_000 },
+            MetricValue::countdown(2_000),
             json!({ "kind": "countdown", "value": { "endsAt": 2000 } }),
             json!({ "kind": "countdown", "value": { "ends_at": 2000 } }),
         ),
@@ -481,25 +452,15 @@ fn timer_metric_and_vendor_values_enforce_exact_bounds() {
     assert_invalid(timer_presentation(1_000, 1_000).validate());
 
     for value in [
-        MetricValue::Text(String::new()),
-        MetricValue::Stopwatch {
-            started_at: MAX_TIMESTAMP + 1,
-        },
-        MetricValue::Countdown {
-            ends_at: MAX_TIMESTAMP + 1,
-        },
-        MetricValue::Decimal {
-            value: f64::from(f32::MAX) * 2.0,
-            unit: None,
-        },
-        MetricValue::Integer {
-            value: 1,
-            unit: Some(String::new()),
-        },
+        MetricValue::text(String::new()),
+        MetricValue::stopwatch(MAX_TIMESTAMP + 1),
+        MetricValue::countdown(MAX_TIMESTAMP + 1),
+        MetricValue::decimal(f64::from(f32::MAX) * 2.0, None),
+        MetricValue::integer(1, Some(String::new())),
     ] {
         assert_invalid(metric(value).validate());
     }
-    let valid_metric = metric(MetricValue::Text("x".repeat(64)));
+    let valid_metric = metric(MetricValue::text("x".repeat(64)));
     MetricStyle::new(vec![valid_metric; MAX_METRICS])
         .with_critical_metric((MAX_METRICS - 1) as u8)
         .validate()
@@ -509,12 +470,12 @@ fn timer_metric_and_vendor_values_enforce_exact_bounds() {
     vendor.samsung_now_bar = Some(
         SamsungNowBar::default()
             .with_primary(String::new())
-            .with_secondary("Preparing".to_owned()),
+            .with_secondary("Preparing"),
     );
     assert_invalid(vendor.validate());
     vendor.samsung_now_bar = Some(
         SamsungNowBar::default()
-            .with_primary("Order".to_owned())
+            .with_primary("Order")
             .with_secondary(String::new()),
     );
     assert_invalid(vendor.validate());
@@ -525,15 +486,13 @@ fn timer_metric_and_vendor_values_enforce_exact_bounds() {
 fn nested_models_reject_unknown_fields_and_enforce_text_limits() {
     let request = v2_start(
         Template::BigText,
-        PresentationStyle::BigText(
-            BigTextStyle::new("설명".repeat(1_000)).with_summary("요약".to_owned()),
-        ),
+        PresentationStyle::big_text(BigTextStyle::new("설명".repeat(1_000)).with_summary("요약")),
     );
     request.validate().unwrap();
 
     let mut too_long = request.clone();
     let Some(AndroidPresentation {
-        style: PresentationStyle::BigText(style),
+        style: PresentationStyle::BigText { 0: style, .. },
         ..
     }) = too_long.snapshot.presentation.as_mut()
     else {
@@ -586,11 +545,9 @@ fn a_presentation_without_the_optional_members_keeps_its_wire_shape() {
 fn a_chronometer_runs_beside_every_style_but_the_timer() {
     for style in [
         PresentationStyle::Standard,
-        PresentationStyle::BigText(BigTextStyle::new("A longer explanation")),
-        PresentationStyle::Progress(valid_progress()),
-        PresentationStyle::Metric(MetricStyle::new(vec![metric(MetricValue::Text(
-            "42".into(),
-        ))])),
+        PresentationStyle::big_text(BigTextStyle::new("A longer explanation")),
+        PresentationStyle::progress(valid_progress()),
+        PresentationStyle::metric(MetricStyle::new(vec![metric(MetricValue::text("42"))])),
     ] {
         let template = v2_start(Template::Standard, style.clone())
             .snapshot

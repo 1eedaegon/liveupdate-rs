@@ -56,7 +56,7 @@ fn a_payload_is_one_member_of_the_data_map_with_its_version_and_command() {
     for payload in [
         Payload::start(request("ride:1")),
         Payload::update("ride:1", snapshot(3)),
-        Payload::end("ride:1", EndPolicy::After { at: 5_000 }),
+        Payload::end("ride:1", EndPolicy::after(5_000)),
     ] {
         let data = payload.to_data().unwrap();
         assert_eq!(Payload::parse(&data[DATA_KEY]).unwrap(), payload);
@@ -111,7 +111,7 @@ fn the_server_builds_only_what_the_lifecycle_would_take_and_what_fcm_carries() {
         ErrorCode::InvalidInput,
     );
     assert_code(
-        Payload::end("ride:1", EndPolicy::After { at: u64::MAX }).to_data(),
+        Payload::end("ride:1", EndPolicy::after(u64::MAX)).to_data(),
         ErrorCode::InvalidInput,
     );
     // The device checks it again: a server is not trusted.
@@ -125,7 +125,7 @@ fn the_server_builds_only_what_the_lifecycle_would_take_and_what_fcm_carries() {
     // FCM carries 4096 bytes of data, keys and values together.
     assert_eq!(MAX_DATA_BYTES, 4096);
     let long = |length: usize| {
-        let style = PresentationStyle::BigText(BigTextStyle::new("a".repeat(length)));
+        let style = PresentationStyle::big_text(BigTextStyle::new("a".repeat(length)));
         Payload::update(
             "ride:1",
             Snapshot::new(1, "Ride", "On the way")
@@ -293,12 +293,7 @@ fn what_a_push_did_is_an_event_with_its_command_key_revision_and_code() {
     let event: ActivityEvent = serde_json::from_value(done.clone()).unwrap();
     assert_eq!(
         event.kind,
-        EventKind::Pushed {
-            command: "update".into(),
-            activity_key: "ride:1".into(),
-            revision: Some(3),
-            code: None,
-        }
+        EventKind::pushed("update", "ride:1", Some(3), None)
     );
     assert_eq!(serde_json::to_value(&event).unwrap(), done);
     event.validate().unwrap();

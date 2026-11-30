@@ -20,9 +20,7 @@ fn event_wire_shapes_are_stable_and_javascript_safe() {
         7,
         "activity-id",
         1_700_000_000_000,
-        EventKind::Action {
-            action_id: "cancel".into(),
-        },
+        EventKind::action("cancel"),
     );
     let dismissed = ActivityEvent::new(8, "activity-id", 1_700_000_000_100, EventKind::Dismissed);
     let batch = EventBatch::default()
@@ -78,16 +76,9 @@ fn event_validation_checks_exact_numeric_identifier_and_batch_boundaries() {
     }
     for action_id in ["", "-cancel", "cancel now", &"x".repeat(65)] {
         assert!(
-            event(
-                1,
-                1,
-                "activity-id",
-                EventKind::Action {
-                    action_id: action_id.into(),
-                },
-            )
-            .validate()
-            .is_err()
+            event(1, 1, "activity-id", EventKind::action(action_id),)
+                .validate()
+                .is_err()
         );
     }
 
@@ -117,9 +108,7 @@ fn one_client_atomically_drains_events_and_the_next_drain_is_empty() {
         1,
         "activity-id",
         1_000,
-        EventKind::Action {
-            action_id: "confirm".into(),
-        },
+        EventKind::action("confirm"),
     )]);
     driver.edit(|state| state.events = expected.clone());
     let client = LiveUpdate::new(driver.clone());

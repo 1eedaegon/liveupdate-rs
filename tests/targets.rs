@@ -35,7 +35,7 @@ fn start(revision_actions: Vec<NotificationAction>) -> StartRequest {
 }
 
 fn targeted(kind: TargetKind) -> ActionTarget {
-    ActionTarget::new(kind, SERVICE).with_action("dev.fremen.app.RECORD".to_owned())
+    ActionTarget::new(kind, SERVICE).with_action("dev.fremen.app.RECORD")
 }
 
 // LU-TARGET-1
@@ -151,7 +151,7 @@ fn a_target_names_a_class_and_an_intent_action_and_is_never_beside_a_link() {
 
     // One destination: a target and a link together are refused.
     let both = record(Some(ActionTarget::new(TargetKind::Service, SERVICE)))
-        .with_open_url("fremen://session".to_owned());
+        .with_open_url("fremen://session");
     let request = start(vec![both]);
     assert_eq!(
         request.validate().unwrap_err().code,
@@ -215,14 +215,7 @@ fn an_action_with_a_target_needs_the_adapters_capability() {
 // LU-V2-EVENT-8
 #[test]
 fn a_tap_that_the_application_took_is_a_handled_event() {
-    let handled = ActivityEvent::new(
-        3,
-        "activity-id",
-        1_000,
-        EventKind::Handled {
-            action_id: "record".into(),
-        },
-    );
+    let handled = ActivityEvent::new(3, "activity-id", 1_000, EventKind::handled("record"));
     let written = serde_json::to_value(&handled).unwrap();
     assert_eq!(
         written["kind"],
@@ -235,14 +228,7 @@ fn a_tap_that_the_application_took_is_a_handled_event() {
     handled.validate().unwrap();
 
     for action_id in ["", "-record", "re cord", &"x".repeat(65)] {
-        let wrong = ActivityEvent::new(
-            1,
-            "activity-id",
-            1_000,
-            EventKind::Handled {
-                action_id: action_id.into(),
-            },
-        );
+        let wrong = ActivityEvent::new(1, "activity-id", 1_000, EventKind::handled(action_id));
         assert_eq!(
             wrong.validate().unwrap_err().code,
             ErrorCode::InvalidInput,
@@ -256,14 +242,7 @@ fn a_tap_that_the_application_took_is_a_handled_event() {
     // Drained beside the other kinds, in the order they were stored.
     let driver = FakeDriver::default();
     let batch = EventBatch::default().with_events(vec![
-        ActivityEvent::new(
-            1,
-            "activity-id",
-            1,
-            EventKind::Action {
-                action_id: "track".into(),
-            },
-        ),
+        ActivityEvent::new(1, "activity-id", 1, EventKind::action("track")),
         handled,
     ]);
     driver.edit(|state| state.events = batch.clone());
