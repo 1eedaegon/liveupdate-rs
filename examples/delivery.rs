@@ -9,57 +9,48 @@ use liveupdate::{
     SemanticStyle, Snapshot, StartRequest, Visibility,
 };
 
-/// Each value is built on its constructor, which takes what is required: a member that a later
-/// version adds is then left as it is by default.
+/// Each value is built on its constructor, which takes what is required, and its `with_` setters: a
+/// member that a later version adds is then left as it is by default.
 fn delivery_progress(progress: u32, icon: &IconSource) -> ProgressStyle {
     let segments = vec![
-        ProgressSegment {
-            id: Some(1),
-            color: Some(0xff21_96f3),
-            semantic_style: Some(SemanticStyle::Info),
-            ..ProgressSegment::new(25)
-        },
-        ProgressSegment {
-            id: Some(2),
-            color: Some(0xff4c_af50),
-            semantic_style: Some(SemanticStyle::Safe),
-            ..ProgressSegment::new(75)
-        },
+        ProgressSegment::new(25)
+            .with_id(1)
+            .with_color(0xff21_96f3)
+            .with_semantic_style(SemanticStyle::Info),
+        ProgressSegment::new(75)
+            .with_id(2)
+            .with_color(0xff4c_af50)
+            .with_semantic_style(SemanticStyle::Safe),
     ];
-    ProgressStyle {
-        points: vec![ProgressPoint {
-            id: Some(10),
-            color: Some(0xffff_a000),
-            semantic_style: Some(SemanticStyle::Caution),
-            ..ProgressPoint::new(25)
-        }],
-        start_icon: Some(icon.clone()),
-        end_icon: Some(icon.clone()),
-        tracker_icon: Some(icon.clone()),
-        ..ProgressStyle::new(progress, segments)
-    }
+    ProgressStyle::new(progress, segments)
+        .with_points(vec![
+            ProgressPoint::new(25)
+                .with_id(10)
+                .with_color(0xffff_a000)
+                .with_semantic_style(SemanticStyle::Caution),
+        ])
+        .with_start_icon(icon.clone())
+        .with_end_icon(icon.clone())
+        .with_tracker_icon(icon.clone())
 }
 
 /// Schema-v2 content for Android's rich progress presentation.
 fn delivery_snapshot(revision: u64, progress: u32, status: &str) -> Snapshot {
     let icon = IconSource::Resource("liveupdate_status".into());
     let style = PresentationStyle::Progress(delivery_progress(progress, &icon));
-    Snapshot {
-        presentation: Some(AndroidPresentation {
-            short_critical_text: Some(format!("{progress}%")),
-            large_icon: Some(icon.clone()),
-            actions: vec![NotificationAction {
-                icon: Some(icon),
-                ..NotificationAction::new("track", "Track")
-            }],
-            samsung_now_bar: Some(SamsungNowBar {
-                primary: Some("Mochi delivery".into()),
-                secondary: Some(status.into()),
-            }),
-            ..AndroidPresentation::new(style)
-        }),
-        ..Snapshot::new(revision, "Mochi's snack delivery", status)
-    }
+    Snapshot::new(revision, "Mochi's snack delivery", status).with_presentation(
+        AndroidPresentation::new(style)
+            .with_short_critical_text(format!("{progress}%"))
+            .with_large_icon(icon.clone())
+            .with_actions(vec![
+                NotificationAction::new("track", "Track").with_icon(icon),
+            ])
+            .with_samsung_now_bar(
+                SamsungNowBar::default()
+                    .with_primary("Mochi delivery".to_owned())
+                    .with_secondary(status.to_owned()),
+            ),
+    )
 }
 
 /// Starts, updates and ends one delivery.

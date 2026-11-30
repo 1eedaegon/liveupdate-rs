@@ -82,57 +82,48 @@ use liveupdate::{
     SemanticStyle, Snapshot, StartRequest, Visibility,
 };
 
-/// Each value is built on its constructor, which takes what is required: a member that a later
-/// version adds is then left as it is by default.
+/// Each value is built on its constructor, which takes what is required, and its `with_` setters: a
+/// member that a later version adds is then left as it is by default.
 fn delivery_progress(progress: u32, icon: &IconSource) -> ProgressStyle {
     let segments = vec![
-        ProgressSegment {
-            id: Some(1),
-            color: Some(0xff21_96f3),
-            semantic_style: Some(SemanticStyle::Info),
-            ..ProgressSegment::new(25)
-        },
-        ProgressSegment {
-            id: Some(2),
-            color: Some(0xff4c_af50),
-            semantic_style: Some(SemanticStyle::Safe),
-            ..ProgressSegment::new(75)
-        },
+        ProgressSegment::new(25)
+            .with_id(1)
+            .with_color(0xff21_96f3)
+            .with_semantic_style(SemanticStyle::Info),
+        ProgressSegment::new(75)
+            .with_id(2)
+            .with_color(0xff4c_af50)
+            .with_semantic_style(SemanticStyle::Safe),
     ];
-    ProgressStyle {
-        points: vec![ProgressPoint {
-            id: Some(10),
-            color: Some(0xffff_a000),
-            semantic_style: Some(SemanticStyle::Caution),
-            ..ProgressPoint::new(25)
-        }],
-        start_icon: Some(icon.clone()),
-        end_icon: Some(icon.clone()),
-        tracker_icon: Some(icon.clone()),
-        ..ProgressStyle::new(progress, segments)
-    }
+    ProgressStyle::new(progress, segments)
+        .with_points(vec![
+            ProgressPoint::new(25)
+                .with_id(10)
+                .with_color(0xffff_a000)
+                .with_semantic_style(SemanticStyle::Caution),
+        ])
+        .with_start_icon(icon.clone())
+        .with_end_icon(icon.clone())
+        .with_tracker_icon(icon.clone())
 }
 
 /// Schema-v2 content for Android's rich progress presentation.
 fn delivery_snapshot(revision: u64, progress: u32, status: &str) -> Snapshot {
     let icon = IconSource::Resource("liveupdate_status".into());
     let style = PresentationStyle::Progress(delivery_progress(progress, &icon));
-    Snapshot {
-        presentation: Some(AndroidPresentation {
-            short_critical_text: Some(format!("{progress}%")),
-            large_icon: Some(icon.clone()),
-            actions: vec![NotificationAction {
-                icon: Some(icon),
-                ..NotificationAction::new("track", "Track")
-            }],
-            samsung_now_bar: Some(SamsungNowBar {
-                primary: Some("Mochi delivery".into()),
-                secondary: Some(status.into()),
-            }),
-            ..AndroidPresentation::new(style)
-        }),
-        ..Snapshot::new(revision, "Mochi's snack delivery", status)
-    }
+    Snapshot::new(revision, "Mochi's snack delivery", status).with_presentation(
+        AndroidPresentation::new(style)
+            .with_short_critical_text(format!("{progress}%"))
+            .with_large_icon(icon.clone())
+            .with_actions(vec![
+                NotificationAction::new("track", "Track").with_icon(icon),
+            ])
+            .with_samsung_now_bar(
+                SamsungNowBar::default()
+                    .with_primary("Mochi delivery".to_owned())
+                    .with_secondary(status.to_owned()),
+            ),
+    )
 }
 
 /// Starts, updates and ends one delivery.
@@ -178,9 +169,9 @@ template from the snapshot.
 Every optional part is a member that is left out when unset. A constructor takes what is required
 and sets none of them: `AndroidPresentation::new(style)`, `NotificationAction::new(id, title)`,
 `StartRequest::new(key, fallback, visibility, snapshot)`, `Snapshot::new(revision, title, status)`,
-and one for each style and its parts. So a caller names only what it uses, and a member that a later
-version adds does not break the code:
-`AndroidPresentation { open_url: Some(url), ..AndroidPresentation::new(style) }`.
+and one for each style and its parts. A `with_` setter for each member sets it:
+`AndroidPresentation::new(style).with_open_url(url)`. So a caller names only what it uses, and a
+member that a later version adds does not break the code.
 `capabilities()?.presentation` says which of the optional parts the device and the AAR offer.
 
 ### Styles
@@ -198,36 +189,36 @@ delivered); the record's `template` follows the latest snapshot. Schema v1 keeps
 
 ### Options of a presentation
 
-| Feature | Member of `AndroidPresentation` | Notes |
+| Feature | Setter of `AndroidPresentation` | Notes |
 | --- | --- | --- |
-| Status-chip text | `short_critical_text: Some("60%".into())` | At most 7 characters; shown on a promoted notification |
-| Large icon | `large_icon: Some(IconSource::Resource("ic_order".into()))` | Or `IconSource::AppFile("icons/order.png".into())` under the app's files: at most 1 MiB and 1,024 pixels a side |
-| Button that reports a tap | `actions: vec![NotificationAction::new("cancel", "Cancel")]` | Up to three; an `Action` event |
-| Button that opens a screen | `NotificationAction { open_url: Some("myapp://orders/42/map".into()), ..NotificationAction::new("track", "Track") }` | No event; see [Links](#links) |
-| Button that runs your service or receiver | `NotificationAction { target: Some(ActionTarget::new(TargetKind::ForegroundService, "com.example.RecorderService")), ..NotificationAction::new("record", "Record") }` | At once, with no screen; a `Handled` event; see [Action targets](#action-targets) |
-| Button that asks to unlock first | `NotificationAction { authentication_required: true, ..NotificationAction::new("pay", "Pay") }` | Android asks from version 12. An older Android has no such setting and would send the tap from a locked device at once: there the AAR drops a tap while the device is locked, and the person taps again after unlocking |
-| Tap that opens a screen | `open_url: Some("myapp://orders/42".into())` | The launch activity without it |
-| Clock beside a style | `chronometer: Some(TimerStyle::new(timer, true))` | With any style but `Timer`: a progress bar and a countdown |
-| Revision that alerts | `alert: true` | Posted on a second, high-importance channel; the next revision without it is quiet again |
-| Lock-screen text | `public_version: Some(PublicVersion::new(title, status))` | What a secure lock screen shows instead; `Visibility::Private` only |
-| Small icon | `small_icon: Some(IconSource::Resource("ic_brand".into()))` | A resource; the AAR's own icon without it |
-| Accent color | `accent_color: Some(0xff21_96f3)` | ARGB |
-| Header text | `sub_text: Some("Mochi Express".into())` | At most 64 characters |
-| Samsung Now Bar | `samsung_now_bar: Some(SamsungNowBar { primary, secondary })` | One UI on API 37 and newer: its two lines take the place of the style there; see [Limits](#limits) |
-| Not on a watch's face | `wear_ongoing_activity: false` | In a watch app, this activity stays in the tray; see [Wear OS](#wear-os) |
-| Not on a paired device | `local_only: true` | A phone's watch does not get it, nor a watch's phone; set later, it does not take back a copy the watch has; `UNSUPPORTED_FEATURE` with an AAR before 0.9 |
-| On a paired watch | `watch_mirror: true` | A phone's activity reaches the watch as a second notification that is not ongoing, the mirror; see [Wear OS](#wear-os). Not beside `local_only`; `UNSUPPORTED_FEATURE` on a watch and with an AAR before 0.11 |
+| Status-chip text | `.with_short_critical_text("60%".to_owned())` | At most 7 characters; shown on a promoted notification |
+| Large icon | `.with_large_icon(IconSource::Resource("ic_order".into()))` | Or `IconSource::AppFile("icons/order.png".into())` under the app's files: at most 1 MiB and 1,024 pixels a side |
+| Button that reports a tap | `.with_actions([NotificationAction::new("cancel", "Cancel")])` | Up to three; an `Action` event |
+| Button that opens a screen | `NotificationAction::new("track", "Track").with_open_url("myapp://orders/42/map".to_owned())` | No event; see [Links](#links) |
+| Button that runs your service or receiver | `NotificationAction::new("record", "Record").with_target(ActionTarget::new(TargetKind::ForegroundService, "com.example.RecorderService"))` | At once, with no screen; a `Handled` event; see [Action targets](#action-targets) |
+| Button that asks to unlock first | `NotificationAction::new("pay", "Pay").with_authentication_required(true)` | Android asks from version 12. An older Android has no such setting and would send the tap from a locked device at once: there the AAR drops a tap while the device is locked, and the person taps again after unlocking |
+| Tap that opens a screen | `.with_open_url("myapp://orders/42".to_owned())` | The launch activity without it |
+| Clock beside a style | `.with_chronometer(TimerStyle::new(timer, true))` | With any style but `Timer`: a progress bar and a countdown |
+| Revision that alerts | `.with_alert(true)` | Posted on a second, high-importance channel; the next revision without it is quiet again |
+| Lock-screen text | `.with_public_version(PublicVersion::new(title, status))` | What a secure lock screen shows instead; `Visibility::Private` only |
+| Small icon | `.with_small_icon(IconSource::Resource("ic_brand".into()))` | A resource; the AAR's own icon without it |
+| Accent color | `.with_accent_color(0xff21_96f3)` | ARGB |
+| Header text | `.with_sub_text("Mochi Express".to_owned())` | At most 64 characters |
+| Samsung Now Bar | `.with_samsung_now_bar(SamsungNowBar::default().with_primary(primary).with_secondary(secondary))` | One UI on API 37 and newer: its two lines take the place of the style there; see [Limits](#limits) |
+| Not on a watch's face | `.with_wear_ongoing_activity(false)` | In a watch app, this activity stays in the tray; see [Wear OS](#wear-os) |
+| Not on a paired device | `.with_local_only(true)` | A phone's watch does not get it, nor a watch's phone; set later, it does not take back a copy the watch has; `UNSUPPORTED_FEATURE` with an AAR before 0.9 |
+| On a paired watch | `.with_watch_mirror(true)` | A phone's activity reaches the watch as a second notification that is not ongoing, the mirror; see [Wear OS](#wear-os). Not beside `local_only`; `UNSUPPORTED_FEATURE` on a watch and with an AAR before 0.11 |
 
 ### The request and the lifecycle
 
 | Feature | Use | Notes |
 | --- | --- | --- |
 | Idempotent start | `StartRequest::activity_key` | The same request answers the running activity; another one is a `CONFLICT` |
-| Without promotion | `fallback: Fallback::Notification` or `Fallback::None` | A regular ongoing notification, or `UNSUPPORTED_FEATURE` |
-| Lock screen | `visibility: Visibility::Public`, `Private` or `Secret` | `Private` hides the content on a secure lock screen unless it has a `public_version` |
-| Foreground service | `placement: Placement::Foreground` | A service of the app holds the notification; see [Foreground service](#foreground-service) |
+| Without promotion | `Fallback::Notification` or `Fallback::None` in `StartRequest::new` | A regular ongoing notification, or `UNSUPPORTED_FEATURE` |
+| Lock screen | `Visibility::Public`, `Private` or `Secret` in `StartRequest::new` | `Private` hides the content on a secure lock screen unless it has a `public_version` |
+| Foreground service | `.with_placement(Placement::Foreground)` | A service of the app holds the notification; see [Foreground service](#foreground-service) |
 | Stale content | `Snapshot::stale_at` | The record reads `Stale` from that time |
-| Start later | `start_at: Some(time)` | Stored now and begun at that time, also while the app does not run; see [Scheduled start](#scheduled-start) |
+| Start later | `.with_start_at(time)` | Stored now and begun at that time, also while the app does not run; see [Scheduled start](#scheduled-start) |
 | From your server | `push::Payload` and `LiveUpdatePush.handle` | A data message begins, updates or ends an activity while the app does not run; see [Activities from a push](#activities-from-a-push) |
 | End at once | `end(id, EndPolicy::Immediate)` | The notification is removed |
 | Keep the last content | `end(id, EndPolicy::After { at })` | It stays, no longer ongoing, until `at`; update first to change it, end again with `Immediate` to remove it early |
@@ -258,7 +249,7 @@ call.
 
 ### Scheduled start
 
-`StartRequest { start_at: Some(time), .. }` stores the activity now and begins it at `time`, in Unix
+`StartRequest::new(…).with_start_at(time)` stores the activity now and begins it at `time`, in Unix
 milliseconds. Nothing is shown before. At the time the AAR posts the notification from the stored
 receipt, through an alarm and a receiver of its own, so the app does not have to run and no Rust is
 loaded. A time that has passed begins at once, and the record is then that of an ordinary start,
@@ -277,7 +268,7 @@ Until it begins the record reads `Scheduled` and names its `start_at`:
 
 What happened while the app did not run is answered at its next call: an activity that began reads
 `Active`, and one that the person removed in the meantime, or that could not be posted because
-notifications were off by then, reads `Dismissed`. Set `alert: true` in the presentation for a start
+notifications were off by then, reads `Dismissed`. Set `.with_alert(true)` on the presentation for a start
 that makes itself heard.
 
 How close to its time it begins is Android's to say:
@@ -401,28 +392,23 @@ const RECORDER: &str = "recorder";
 /// The Record button: its tap starts or reaches `RecorderService`, which takes it first with
 /// `LiveUpdateActions.take`.
 fn record_button(recording: bool) -> NotificationAction {
-    NotificationAction {
-        target: Some(ActionTarget {
-            action: Some("com.example.RECORD".into()),
-            ..ActionTarget::new(TargetKind::ForegroundService, "com.example.RecorderService")
-        }),
-        ..NotificationAction::new("record", if recording { "Stop" } else { "Record" })
-    }
+    NotificationAction::new("record", if recording { "Stop" } else { "Record" }).with_target(
+        ActionTarget::new(TargetKind::ForegroundService, "com.example.RecorderService")
+            .with_action("com.example.RECORD".to_owned()),
+    )
 }
 
 fn recorder(revision: u64, recording: bool) -> Snapshot {
-    Snapshot {
-        presentation: Some(AndroidPresentation {
-            short_critical_text: Some(if recording { "REC" } else { "LISTEN" }.into()),
-            actions: vec![record_button(recording)],
-            ..AndroidPresentation::new(PresentationStyle::Standard)
-        }),
-        ..Snapshot::new(
-            revision,
-            "Recorder",
-            if recording { "Recording" } else { "Listening" },
-        )
-    }
+    Snapshot::new(
+        revision,
+        "Recorder",
+        if recording { "Recording" } else { "Listening" },
+    )
+    .with_presentation(
+        AndroidPresentation::new(PresentationStyle::Standard)
+            .with_short_critical_text(if recording { "REC" } else { "LISTEN" }.to_owned())
+            .with_actions(vec![record_button(recording)]),
+    )
 }
 
 /// Shows whether the recorder records: starts its activity, which the service holds, or updates it.
@@ -442,15 +428,15 @@ pub fn show_recording<D: Driver>(
             &record.id,
             recorder(record.snapshot.revision + 1, recording),
         ),
-        None => client.start(StartRequest {
-            placement: Placement::Foreground,
-            ..StartRequest::new(
+        None => client.start(
+            StartRequest::new(
                 RECORDER,
                 Fallback::Notification,
                 Visibility::Public,
                 recorder(0, recording),
             )
-        }),
+            .with_placement(Placement::Foreground),
+        ),
     }
 }
 
@@ -580,10 +566,8 @@ use liveupdate::{
 use std::collections::BTreeMap;
 
 fn ride(revision: u64, status: &str) -> Snapshot {
-    Snapshot {
-        presentation: Some(AndroidPresentation::new(PresentationStyle::Standard)),
-        ..Snapshot::new(revision, "Ride", status)
-    }
+    Snapshot::new(revision, "Ride", status)
+        .with_presentation(AndroidPresentation::new(PresentationStyle::Standard))
 }
 
 /// The data of each message, in the order the server sends them: one member, `liveupdate`.
@@ -675,7 +659,7 @@ In a watch app the same calls put the activity on the watch face, as an icon tha
    notification's, and a tap opens what a tap on the notification opens.
 
 `capabilities()?.presentation.wear_ongoing_activity` is true where the watch shows it, and a presentation
-with `wear_ongoing_activity: false` keeps its activity off the watch face. An update may turn it off
+with `.with_wear_ongoing_activity(false)` keeps its activity off the watch face. An update may turn it off
 or on; a notification that a foreground service holds keeps its icon until the activity ends.
 
 For Wear OS 3 to 6 (seen on 5): older watches ignore it, and Wear OS 7 shows Live Updates itself.
@@ -689,7 +673,7 @@ after an end is not ongoing, so it goes through the bridge like any other notifi
 keeps an activity off a watch whose bridge would take it, where the bridge honors it: Galaxy Wearable
 sent a local-only notification that was not ongoing to a Galaxy Watch4.
 
-`watch_mirror: true` shows a phone's activity on the watch anyway. The AAR posts a second notification
+`.with_watch_mirror(true)` shows a phone's activity on the watch anyway. The AAR posts a second notification
 beside the activity, the mirror, which is not ongoing, so the bridge takes it:
 
 - It has the activity's title, status, icons, color, actions and tap. The watch's card shows the large
@@ -722,6 +706,17 @@ beside the activity, the mirror, which is not ongoing, so the bridge takes it:
 
 ## Versions
 
+From 1.0.0 the crate follows semantic versioning for its public Rust API, the JSON of a request and
+of a record, and the AAR it is paired with. A later minor version may add a member to a struct or a
+variant to an enum. Neither breaks code written as follows:
+
+- A struct is built with its constructor or its default and the `with_` setters, which is why every
+  public struct is `#[non_exhaustive]`. Its members stay public, to read.
+- An enum is matched with a `_` arm: every public enum is `#[non_exhaustive]` too.
+
+The minimum supported Rust version is 1.90 (`rust-version` in Cargo.toml). Only a minor version
+raises it.
+
 The crate and the AAR of a release have one version and are tested as a pair. They also work apart:
 
 | Crate | AAR | Together |
@@ -740,7 +735,8 @@ AAR does not report its capability.
   matter: it does not read a receipt that has a member of the later one, and fails with
   `NATIVE_ERROR` until the application's data is cleared.
 - A later version adds members to the structs and variants to the enums. Neither breaks Rust code
-  that builds its values on the constructors, and matches every enum of the crate with a `_` arm.
+  that builds its values on the constructors and the `with_` setters, and matches every enum of the
+  crate with a `_` arm.
 
 ### Android versions
 
@@ -808,7 +804,7 @@ oversized adapter data fails closed as `NATIVE_ERROR`.
 - An end removes the notification at once. `EndPolicy::After` keeps the last content until its time,
   as an ordinary notification that the person can remove; it is no longer promoted.
 - `ProgressStyle::new` styles the bar by its progress, as Android does by default. With
-  `styled_by_progress: false` every segment is shown in full and only a tracker icon shows where the
+  `.with_styled_by_progress(false)` every segment is shown in full and only a tracker icon shows where the
   progress is: without one, 0 and 100 look the same.
 - What One UI 9 made of the options on a Galaxy S23 on 2026-11-19 ([docs/testing.md](docs/testing.md)):
   a promoted activity is in the Now Bar without `samsung_now_bar`, with its progress bar once it is

@@ -14,28 +14,23 @@ const RECORDER: &str = "recorder";
 /// The Record button: its tap starts or reaches `RecorderService`, which takes it first with
 /// `LiveUpdateActions.take`.
 fn record_button(recording: bool) -> NotificationAction {
-    NotificationAction {
-        target: Some(ActionTarget {
-            action: Some("com.example.RECORD".into()),
-            ..ActionTarget::new(TargetKind::ForegroundService, "com.example.RecorderService")
-        }),
-        ..NotificationAction::new("record", if recording { "Stop" } else { "Record" })
-    }
+    NotificationAction::new("record", if recording { "Stop" } else { "Record" }).with_target(
+        ActionTarget::new(TargetKind::ForegroundService, "com.example.RecorderService")
+            .with_action("com.example.RECORD".to_owned()),
+    )
 }
 
 fn recorder(revision: u64, recording: bool) -> Snapshot {
-    Snapshot {
-        presentation: Some(AndroidPresentation {
-            short_critical_text: Some(if recording { "REC" } else { "LISTEN" }.into()),
-            actions: vec![record_button(recording)],
-            ..AndroidPresentation::new(PresentationStyle::Standard)
-        }),
-        ..Snapshot::new(
-            revision,
-            "Recorder",
-            if recording { "Recording" } else { "Listening" },
-        )
-    }
+    Snapshot::new(
+        revision,
+        "Recorder",
+        if recording { "Recording" } else { "Listening" },
+    )
+    .with_presentation(
+        AndroidPresentation::new(PresentationStyle::Standard)
+            .with_short_critical_text(if recording { "REC" } else { "LISTEN" }.to_owned())
+            .with_actions(vec![record_button(recording)]),
+    )
 }
 
 /// Shows whether the recorder records: starts its activity, which the service holds, or updates it.
@@ -55,15 +50,15 @@ pub fn show_recording<D: Driver>(
             &record.id,
             recorder(record.snapshot.revision + 1, recording),
         ),
-        None => client.start(StartRequest {
-            placement: Placement::Foreground,
-            ..StartRequest::new(
+        None => client.start(
+            StartRequest::new(
                 RECORDER,
                 Fallback::Notification,
                 Visibility::Public,
                 recorder(0, recording),
             )
-        }),
+            .with_placement(Placement::Foreground),
+        ),
     }
 }
 
