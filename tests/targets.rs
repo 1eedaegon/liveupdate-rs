@@ -14,7 +14,9 @@ use serde_json::{Value, json};
 const SERVICE: &str = "dev.fremen.app.FremenService";
 
 fn record(target: Option<ActionTarget>) -> NotificationAction {
-    NotificationAction::new("record", "Record").with_target(target)
+    let mut action = NotificationAction::new("record", "Record");
+    action.target = target;
+    action
 }
 
 fn presented(revision: u64, actions: Vec<NotificationAction>) -> Snapshot {
@@ -129,9 +131,8 @@ fn a_target_names_a_class_and_an_intent_action_and_is_never_beside_a_link() {
             "{component:?}"
         );
     }
-    let with_action = |action: &str| {
-        ActionTarget::new(TargetKind::Service, SERVICE).with_action(Some(action.into()))
-    };
+    let with_action =
+        |action: &str| ActionTarget::new(TargetKind::Service, SERVICE).with_action(action);
     for action in [
         "dev.fremen.app.RECORD",
         "RECORD",

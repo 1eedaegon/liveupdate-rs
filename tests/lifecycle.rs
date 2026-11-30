@@ -216,10 +216,7 @@ fn revisions_reject_stale_conflicting_and_template_changing_updates() {
     assert_code(
         client.update(
             &first.id,
-            snapshot(3)
-                .with_revision(3)
-                .with_progress(None)
-                .with_timer(Timer::new(1, 2)),
+            common::bare_snapshot(3).with_timer(Timer::new(1, 2)),
         ),
         ErrorCode::InvalidInput,
     );

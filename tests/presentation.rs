@@ -28,10 +28,9 @@ fn presentation(style: PresentationStyle) -> AndroidPresentation {
 }
 
 fn v2_snapshot(style: PresentationStyle) -> Snapshot {
-    legacy_snapshot()
-        .with_progress(None)
-        .with_timer(None)
-        .with_presentation(presentation(style))
+    let mut snapshot = legacy_snapshot().with_presentation(presentation(style));
+    snapshot.progress = None;
+    snapshot
 }
 
 fn v2_start(template: Template, style: PresentationStyle) -> StartRequest {

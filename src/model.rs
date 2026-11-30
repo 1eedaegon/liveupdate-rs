@@ -218,6 +218,9 @@ setters! { StartRequest =>
     with_template(template: Template),
     with_fallback(fallback: Fallback),
     with_visibility(visibility: Visibility),
+    ///
+    /// The schema version and the template stay as they were: [`StartRequest::new`] takes them from
+    /// its snapshot, and this setter does not.
     with_snapshot(snapshot: Snapshot),
     with_placement(placement: Placement),
     with_start_at(start_at: Option<u64>),
@@ -375,6 +378,9 @@ setters! { ActivityRecord =>
     with_activity_key(activity_key: String),
     with_schema_version(schema_version: u8),
     with_template(template: Template),
+    ///
+    /// The schema version and the template stay as they were: [`ActivityRecord::new`] takes them
+    /// from its snapshot, and this setter does not.
     with_snapshot(snapshot: Snapshot),
     with_state(state: ActivityState),
     with_visibility(visibility: Visibility),

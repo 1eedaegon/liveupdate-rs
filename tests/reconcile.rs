@@ -12,11 +12,9 @@ use liveupdate::{
 
 /// Content of schema version 2 with the long text `text`.
 fn text_snapshot(revision: u64, text: &str) -> Snapshot {
-    snapshot(revision)
-        .with_progress(None)
-        .with_presentation(AndroidPresentation::new(PresentationStyle::BigText(
-            BigTextStyle::new(text),
-        )))
+    common::bare_snapshot(revision).with_presentation(AndroidPresentation::new(
+        PresentationStyle::BigText(BigTextStyle::new(text)),
+    ))
 }
 
 fn text_request(key: &str, text: &str) -> StartRequest {

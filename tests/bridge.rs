@@ -377,11 +377,11 @@ fn time_metrics(started_at: u64, ends_at: u64) -> StartRequest {
         metric("Left", MetricValue::Countdown { ends_at }),
     ]));
     let origin = record().origin;
-    let snapshot = origin
+    let mut snapshot = origin
         .snapshot
         .clone()
-        .with_progress(None)
         .with_presentation(AndroidPresentation::new(style));
+    snapshot.progress = None;
     origin
         .with_schema_version(2)
         .with_template(Template::Metric)

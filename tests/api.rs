@@ -428,6 +428,7 @@ fn no_public_struct_of_the_crate_is_closed() {
                 .iter()
                 .take_while(|setter| !setter.starts_with('}'))
                 .map(|setter| setter.trim())
+                .filter(|setter| !setter.starts_with("///"))
                 .collect();
             assert_eq!(setters.len(), members.len(), "{name}: {setters:?}");
             for member in members {

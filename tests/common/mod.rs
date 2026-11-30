@@ -272,13 +272,16 @@ impl FakeDriver {
 }
 
 pub fn snapshot(revision: u64) -> Snapshot {
-    Snapshot::new(revision, "Delivery", "Preparing").with_progress(0.0)
+    bare_snapshot(revision).with_progress(0.0)
+}
+
+/// The content of `snapshot` without its progress, for a timer or a presentation to take its place.
+pub fn bare_snapshot(revision: u64) -> Snapshot {
+    Snapshot::new(revision, "Delivery", "Preparing")
 }
 
 pub fn timer_snapshot(revision: u64) -> Snapshot {
-    snapshot(revision)
-        .with_progress(None)
-        .with_timer(Timer::new(1_000, 2_000))
+    bare_snapshot(revision).with_timer(Timer::new(1_000, 2_000))
 }
 
 pub fn request(key: &str) -> StartRequest {

@@ -18,8 +18,7 @@ fn scheduled(key: &str, at: u64) -> StartRequest {
         key,
         Fallback::Notification,
         Visibility::Private,
-        snapshot(0)
-            .with_progress(None)
+        common::bare_snapshot(0)
             .with_presentation(AndroidPresentation::new(PresentationStyle::Standard)),
     )
     .with_schema_version(2)
@@ -80,7 +79,8 @@ fn a_start_time_is_part_of_a_schema_two_tagged_start_and_left_out_when_unset() {
         serde_json::from_value::<StartRequest>(json).unwrap(),
         request
     );
-    let unset = request.clone().with_start_at(None);
+    let mut unset = request.clone();
+    unset.start_at = None;
     let json = serde_json::to_value(&unset).unwrap();
     assert!(json.get("startAt").is_none());
     assert_eq!(serde_json::from_value::<StartRequest>(json).unwrap(), unset);

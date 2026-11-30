@@ -26,29 +26,41 @@
 /// `with_<member>` for each listed public member of a struct, so that code outside the crate builds
 /// the struct, which is `#[non_exhaustive]`, on its constructor or its default. A setter takes what
 /// converts into the member, and an integer as it is: `impl Into<u64>` takes no bare literal, since
-/// every narrower integer converts into it too.
+/// every narrower integer converts into it too. An optional member's setter takes the same and sets
+/// `Some` of it. Doc lines before an entry are added to its setter's documentation.
 macro_rules! setters {
-    ($type:ident => $($setter:ident($member:ident: $($value:tt)+)),+ $(,)?) => {
+    ($type:ident => $($(#[doc = $doc:literal])* $setter:ident($member:ident: $($value:tt)+)),+ $(,)?) => {
         impl $type {
-            $(setters!(@setter $setter $member $($value)+);)+
+            $(setters!(@setter [$($doc)*] $setter $member $($value)+);)+
         }
     };
-    (@setter $setter:ident $member:ident u8) => { setters!(@exact $setter $member u8); };
-    (@setter $setter:ident $member:ident u32) => { setters!(@exact $setter $member u32); };
-    (@setter $setter:ident $member:ident u64) => { setters!(@exact $setter $member u64); };
-    (@setter $setter:ident $member:ident $($value:tt)+) => {
-        #[doc = concat!("Sets [`", stringify!($member), "`](Self::", stringify!($member), "), and returns the value.")]
+    (@setter $docs:tt $setter:ident $member:ident Option<u8>) => { setters!(@some $docs $setter $member: u8 => Some($member)); };
+    (@setter $docs:tt $setter:ident $member:ident Option<u32>) => { setters!(@some $docs $setter $member: u32 => Some($member)); };
+    (@setter $docs:tt $setter:ident $member:ident Option<u64>) => { setters!(@some $docs $setter $member: u64 => Some($member)); };
+    (@setter $docs:tt $setter:ident $member:ident Option<$inner:ident>) => {
+        setters!(@some $docs $setter $member: impl Into<$inner> => Some($member.into()));
+    };
+    (@setter $docs:tt $setter:ident $member:ident u8) => { setters!(@set $docs $setter $member: u8 => $member); };
+    (@setter $docs:tt $setter:ident $member:ident u32) => { setters!(@set $docs $setter $member: u32 => $member); };
+    (@setter $docs:tt $setter:ident $member:ident u64) => { setters!(@set $docs $setter $member: u64 => $member); };
+    (@setter $docs:tt $setter:ident $member:ident $($value:tt)+) => {
+        setters!(@set $docs $setter $member: impl Into<$($value)+> => $member.into());
+    };
+    (@some [$($doc:literal)*] $setter:ident $member:ident: $param:ty => $assign:expr) => {
+        #[doc = concat!("Sets [`", stringify!($member), "`](Self::", stringify!($member), ") to `Some` of the value; assign `None` to the member to clear it.")]
+        $(#[doc = $doc])*
         #[must_use]
-        pub fn $setter(mut self, $member: impl Into<$($value)+>) -> Self {
-            self.$member = $member.into();
+        pub fn $setter(mut self, $member: $param) -> Self {
+            self.$member = $assign;
             self
         }
     };
-    (@exact $setter:ident $member:ident $value:ty) => {
-        #[doc = concat!("Sets [`", stringify!($member), "`](Self::", stringify!($member), "), and returns the value.")]
+    (@set [$($doc:literal)*] $setter:ident $member:ident: $param:ty => $assign:expr) => {
+        #[doc = concat!("Sets [`", stringify!($member), "`](Self::", stringify!($member), ") to the value.")]
+        $(#[doc = $doc])*
         #[must_use]
-        pub fn $setter(mut self, $member: $value) -> Self {
-            self.$member = $member;
+        pub fn $setter(mut self, $member: $param) -> Self {
+            self.$member = $assign;
             self
         }
     };

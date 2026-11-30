@@ -38,12 +38,12 @@ fn assert_invalid(result: liveupdate::Result<()>) {
 }
 
 fn with_url(url: &str) -> AndroidPresentation {
-    AndroidPresentation::new(PresentationStyle::Standard).with_open_url(Some(url.into()))
+    AndroidPresentation::new(PresentationStyle::Standard).with_open_url(url)
 }
 
 fn with_action_url(url: &str) -> AndroidPresentation {
     AndroidPresentation::new(PresentationStyle::Standard).with_actions(vec![
-        NotificationAction::new("track", "Track").with_open_url(Some(url.into())),
+        NotificationAction::new("track", "Track").with_open_url(url),
     ])
 }
 
@@ -324,9 +324,7 @@ fn a_placement_is_part_of_a_schema_two_start_and_left_out_when_tagged() {
         tagged
     );
 
-    let foreground = tagged
-        .with_placement(Placement::Foreground)
-        .with_start_at(None);
+    let foreground = tagged.with_placement(Placement::Foreground);
     foreground.validate().unwrap();
     let mut expected = wire;
     expected["placement"] = json!("foreground");
@@ -341,7 +339,6 @@ fn a_placement_is_part_of_a_schema_two_start_and_left_out_when_tagged() {
     assert_invalid(
         request("delivery:1")
             .with_placement(Placement::Foreground)
-            .with_start_at(None)
             .validate(),
     );
     assert!(
@@ -353,9 +350,7 @@ fn a_placement_is_part_of_a_schema_two_start_and_left_out_when_tagged() {
 }
 
 fn foreground_request(key: &str) -> StartRequest {
-    rich_request(key, styled(0, PresentationStyle::Standard))
-        .with_placement(Placement::Foreground)
-        .with_start_at(None)
+    rich_request(key, styled(0, PresentationStyle::Standard)).with_placement(Placement::Foreground)
 }
 
 // LU-FGS-2
@@ -688,9 +683,7 @@ fn a_presentation_carries_the_ongoing_activity_unless_it_says_otherwise() {
     let driver = FakeDriver::default();
     let client = LiveUpdate::new(driver.clone());
     let content = |revision: u64, presentation: &AndroidPresentation| {
-        snapshot(revision)
-            .with_progress(None)
-            .with_presentation(presentation.clone())
+        common::bare_snapshot(revision).with_presentation(presentation.clone())
     };
     let started = client
         .start(
