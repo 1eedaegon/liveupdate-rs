@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 /// Notification and promoted-ongoing support observed on the device.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct Capabilities {
     /// Whether the Android version can present the requested Live Update shape.
     pub supported: bool,
@@ -13,6 +14,13 @@ pub struct Capabilities {
     /// Fine-grained Android presentation support.
     #[serde(default)]
     pub presentation: PresentationCapabilities,
+}
+
+setters! { Capabilities =>
+    with_supported(supported: bool),
+    with_notifications_enabled(notifications_enabled: bool),
+    with_promotion_enabled(promotion_enabled: bool),
+    with_presentation(presentation: PresentationCapabilities),
 }
 
 impl Capabilities {
@@ -32,6 +40,7 @@ impl Capabilities {
 /// Fine-grained Android system-presentation support. A member that a reply leaves out is false.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+#[non_exhaustive]
 pub struct PresentationCapabilities {
     /// Standard notification style.
     pub standard: bool,
@@ -90,6 +99,34 @@ pub struct PresentationCapabilities {
     /// `AndroidPresentation::watch_mirror`: a second notification, not ongoing, that a paired
     /// watch's bridge takes. A phone's.
     pub watch_mirror: bool,
+}
+
+setters! { PresentationCapabilities =>
+    with_standard(standard: bool),
+    with_big_text(big_text: bool),
+    with_timer(timer: bool),
+    with_progress_style(progress_style: bool),
+    with_metric_style(metric_style: bool),
+    with_actions(actions: bool),
+    with_images(images: bool),
+    with_events(events: bool),
+    with_samsung_now_bar(samsung_now_bar: bool),
+    with_chronometer(chronometer: bool),
+    with_links(links: bool),
+    with_style_change(style_change: bool),
+    with_delayed_end(delayed_end: bool),
+    with_foreground_placement(foreground_placement: bool),
+    with_alert(alert: bool),
+    with_public_version(public_version: bool),
+    with_branding(branding: bool),
+    with_scheduled_start(scheduled_start: bool),
+    with_exact_start(exact_start: bool),
+    with_wear_ongoing_activity(wear_ongoing_activity: bool),
+    with_action_targets(action_targets: bool),
+    with_local_only(local_only: bool),
+    with_push(push: bool),
+    with_push_layer(push_layer: bool),
+    with_watch_mirror(watch_mirror: bool),
 }
 
 /// What to do when the system cannot promote an ongoing notification.

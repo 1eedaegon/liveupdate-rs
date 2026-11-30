@@ -13,11 +13,17 @@ pub const MAX_TIMESTAMP: u64 = 8_640_000_000_000_000;
 /// Countdown interval expressed as Unix timestamps in milliseconds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Timer {
     /// Start timestamp in milliseconds.
     pub started_at: u64,
     /// End timestamp in milliseconds, strictly after `started_at`.
     pub ends_at: u64,
+}
+
+setters! { Timer =>
+    with_started_at(started_at: u64),
+    with_ends_at(ends_at: u64),
 }
 
 impl Timer {
@@ -34,6 +40,7 @@ impl Timer {
 /// Content shown by a progress or timer live update.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Snapshot {
     /// Monotonically increasing application revision.
     pub revision: u64,
@@ -55,10 +62,20 @@ pub struct Snapshot {
     pub presentation: Option<AndroidPresentation>,
 }
 
+setters! { Snapshot =>
+    with_revision(revision: u64),
+    with_title(title: String),
+    with_status(status: String),
+    with_progress(progress: Option<f64>),
+    with_timer(timer: Option<Timer>),
+    with_stale_at(stale_at: Option<u64>),
+    with_presentation(presentation: Option<AndroidPresentation>),
+}
+
 impl Snapshot {
-    /// A snapshot with none of the optional members, to build on:
-    /// `Snapshot { progress: Some(0.5), ..Snapshot::new(0, "Title", "Status") }`. A member that a
-    /// later version adds then has its default, and the code that builds on this still compiles.
+    /// A snapshot with none of the optional members, to build on with its setters:
+    /// `Snapshot::new(0, "Title", "Status").with_progress(0.5)`. A member that a later version adds
+    /// then has its default, and the code that builds on this still compiles.
     #[must_use]
     pub fn new(revision: u64, title: impl Into<String>, status: impl Into<String>) -> Self {
         Self {
@@ -70,6 +87,11 @@ impl Snapshot {
             stale_at: None,
             presentation: None,
         }
+    }
+
+    /// The schema version that the snapshot implies: 2 with a presentation, 1 without.
+    fn schema_version(&self) -> u8 {
+        if self.presentation.is_some() { 2 } else { 1 }
     }
 
     /// Returns the system template implied by this snapshot.
@@ -165,6 +187,7 @@ impl Placement {
 /// Input for starting one logical live update.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct StartRequest {
     /// Stable application key used for idempotent starts.
     pub activity_key: String,
@@ -189,6 +212,20 @@ pub struct StartRequest {
     pub start_at: Option<u64>,
 }
 
+setters! { StartRequest =>
+    with_activity_key(activity_key: String),
+    with_schema_version(schema_version: u8),
+    with_template(template: Template),
+    with_fallback(fallback: Fallback),
+    with_visibility(visibility: Visibility),
+    ///
+    /// The schema version and the template stay as they were: [`StartRequest::new`] takes them from
+    /// its snapshot, and this setter does not.
+    with_snapshot(snapshot: Snapshot),
+    with_placement(placement: Placement),
+    with_start_at(start_at: Option<u64>),
+}
+
 impl StartRequest {
     /// A request to show `snapshot`, to build on. It has the schema version and the template that
     /// the snapshot implies, version 2 with a presentation and version 1 without, the tagged
@@ -202,11 +239,7 @@ impl StartRequest {
     ) -> Self {
         Self {
             activity_key: activity_key.into(),
-            schema_version: if snapshot.presentation.is_some() {
-                2
-            } else {
-                1
-            },
+            schema_version: snapshot.schema_version(),
             // A snapshot that implies no template is refused by `validate`, whatever stands here.
             template: snapshot.template().unwrap_or(Template::Standard),
             fallback,
@@ -258,6 +291,7 @@ pub enum EndPolicy {
     /// Use the platform default, which is immediate on Android.
     Default,
     /// Keep the last content, no longer ongoing, until a timestamp, where the adapter offers it.
+    #[non_exhaustive]
     After {
         /// Requested dismissal timestamp in milliseconds.
         at: u64,
@@ -265,6 +299,12 @@ pub enum EndPolicy {
 }
 
 impl EndPolicy {
+    /// Keep the last content until `at`, in Unix milliseconds.
+    #[must_use]
+    pub fn after(at: u64) -> Self {
+        Self::After { at }
+    }
+
     pub(crate) fn validate(self) -> Result<()> {
         if matches!(self, Self::After { at } if at > MAX_TIMESTAMP) {
             return Err(Error::invalid());
@@ -313,6 +353,7 @@ pub enum ActivityState {
 /// Public receipt returned from start, update, end and list operations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct ActivityRecord {
     /// Opaque activity handle generated by the Rust lifecycle.
     pub id: String,
@@ -337,6 +378,52 @@ pub struct ActivityRecord {
     /// The start time the request named, in Unix milliseconds; absent for a start at once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_at: Option<u64>,
+}
+
+setters! { ActivityRecord =>
+    with_id(id: String),
+    with_activity_key(activity_key: String),
+    with_schema_version(schema_version: u8),
+    with_template(template: Template),
+    ///
+    /// The schema version and the template stay as they were: [`ActivityRecord::new`] takes them
+    /// from its snapshot, and this setter does not.
+    with_snapshot(snapshot: Snapshot),
+    with_state(state: ActivityState),
+    with_visibility(visibility: Visibility),
+    with_degraded_features(degraded_features: Vec<String>),
+    with_promotion_requested(promotion_requested: bool),
+    with_promotion_state(promotion_state: PromotionState),
+    with_start_at(start_at: Option<u64>),
+}
+
+impl ActivityRecord {
+    /// A receipt of `snapshot`, for a double of the lifecycle, to build on. It has the schema
+    /// version and the template that the snapshot implies, as [`StartRequest::new`] takes them, the
+    /// visibility `Unknown` that the lifecycle reports, no degraded feature and no start time.
+    #[must_use]
+    pub fn new(
+        id: impl Into<String>,
+        activity_key: impl Into<String>,
+        snapshot: Snapshot,
+        state: ActivityState,
+        promotion_requested: bool,
+        promotion_state: PromotionState,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            activity_key: activity_key.into(),
+            schema_version: snapshot.schema_version(),
+            template: snapshot.template().unwrap_or(Template::Standard),
+            snapshot,
+            state,
+            visibility: Visibility::Unknown,
+            degraded_features: Vec::new(),
+            promotion_requested,
+            promotion_state,
+            start_at: None,
+        }
+    }
 }
 
 pub(crate) fn valid_id(value: &str) -> bool {

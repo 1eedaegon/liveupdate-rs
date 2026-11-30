@@ -10,10 +10,8 @@ use liveupdate::{
 use std::collections::BTreeMap;
 
 fn ride(revision: u64, status: &str) -> Snapshot {
-    Snapshot {
-        presentation: Some(AndroidPresentation::new(PresentationStyle::Standard)),
-        ..Snapshot::new(revision, "Ride", status)
-    }
+    Snapshot::new(revision, "Ride", status)
+        .with_presentation(AndroidPresentation::new(PresentationStyle::Standard))
 }
 
 /// The data of each message, in the order the server sends them: one member, `liveupdate`.

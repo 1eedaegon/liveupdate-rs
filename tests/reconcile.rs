@@ -12,25 +12,16 @@ use liveupdate::{
 
 /// Content of schema version 2 with the long text `text`.
 fn text_snapshot(revision: u64, text: &str) -> Snapshot {
-    Snapshot {
-        progress: None,
-        presentation: Some(AndroidPresentation::new(PresentationStyle::BigText(
-            BigTextStyle {
-                text: text.into(),
-                summary: None,
-            },
-        ))),
-        ..snapshot(revision)
-    }
+    common::bare_snapshot(revision).with_presentation(AndroidPresentation::new(
+        PresentationStyle::BigText(BigTextStyle::new(text)),
+    ))
 }
 
 fn text_request(key: &str, text: &str) -> StartRequest {
-    StartRequest {
-        schema_version: 2,
-        template: Template::BigText,
-        snapshot: text_snapshot(0, text),
-        ..request(key)
-    }
+    request(key)
+        .with_schema_version(2)
+        .with_template(Template::BigText)
+        .with_snapshot(text_snapshot(0, text))
 }
 
 /// The bytes the adapter stores for `records`: Android's JSON writes `/` as `\/`.
@@ -46,18 +37,8 @@ const STORE_LIMIT: usize = 1_000_000;
 
 /// A stored receipt of `request` in `state`, which `state_changes` has answered.
 fn stored(id: &str, request: StartRequest, state: ActivityState) -> DriverRecord {
-    DriverRecord {
-        id: id.into(),
-        snapshot: request.snapshot.clone(),
-        origin: request,
-        state,
-        promotion_requested: false,
-        promotion_state: PromotionState::NotApplicable,
-        awaiting_observation: false,
-        post_failed: false,
-        dismiss_at: None,
-        reported_state: Some(state),
-    }
+    DriverRecord::new(id, request, state, false, PromotionState::NotApplicable)
+        .with_reported_state(state)
 }
 
 // LU-LIST-1
@@ -192,13 +173,13 @@ fn delayed_observation_preserves_accepted_revisions() {
     assert_eq!(pending.promotion_state, PromotionState::Unknown);
     assert_eq!(client.list().unwrap()[0].state, ActivityState::Unknown);
 
-    let shown = Observation {
-        id: pending.id.clone(),
-        snapshot: pending.snapshot.clone(),
-        state: ActivityState::Active,
-        promotion_requested: true,
-        promotion_state: PromotionState::Promoted,
-    };
+    let shown = Observation::new(
+        pending.id.clone(),
+        pending.snapshot.clone(),
+        ActivityState::Active,
+        true,
+        PromotionState::Promoted,
+    );
     driver.edit(|state| state.observed.insert(pending.id.clone(), shown.clone()));
     assert_eq!(client.list().unwrap()[0].state, ActivityState::Active);
 
@@ -410,13 +391,13 @@ fn live_activities_that_fill_the_store_refuse_a_start_and_a_larger_update() {
         state.observed = live
             .iter()
             .map(|record| {
-                let observation = Observation {
-                    id: record.id.clone(),
-                    snapshot: record.snapshot.clone(),
-                    state: ActivityState::Active,
-                    promotion_requested: false,
-                    promotion_state: PromotionState::NotApplicable,
-                };
+                let observation = Observation::new(
+                    record.id.clone(),
+                    record.snapshot.clone(),
+                    ActivityState::Active,
+                    false,
+                    PromotionState::NotApplicable,
+                );
                 (record.id.clone(), observation)
             })
             .collect();
@@ -501,10 +482,7 @@ fn corrupt_driver_records_fail_closed() {
     driver.edit(|state| {
         let tombstone = state.records[0].clone();
         state.records = (0..129)
-            .map(|index| DriverRecord {
-                id: format!("tombstone-{index}"),
-                ..tombstone.clone()
-            })
+            .map(|index| tombstone.clone().with_id(format!("tombstone-{index}")))
             .collect();
     });
     assert_code(client.list(), ErrorCode::NativeError);
@@ -580,18 +558,10 @@ fn notification_permission_and_explicit_fallback_are_enforced() {
 #[test]
 fn without_promotion_the_fallback_posts_a_regular_notification() {
     for capabilities in [
-        Capabilities {
-            supported: false,
-            notifications_enabled: true,
-            promotion_enabled: false,
-            presentation: Default::default(),
-        },
-        Capabilities {
-            supported: true,
-            notifications_enabled: true,
-            promotion_enabled: false,
-            presentation: Default::default(),
-        },
+        Capabilities::default().with_notifications_enabled(true),
+        Capabilities::default()
+            .with_supported(true)
+            .with_notifications_enabled(true),
     ] {
         let driver = FakeDriver::default();
         driver.edit(|state| state.capabilities = capabilities);
@@ -636,18 +606,10 @@ fn capabilities_come_from_the_driver_unchanged() {
     let driver = FakeDriver::default();
     let client = LiveUpdate::new(driver.clone());
     for capabilities in [
-        Capabilities {
-            supported: true,
-            notifications_enabled: false,
-            promotion_enabled: true,
-            presentation: Default::default(),
-        },
-        Capabilities {
-            supported: false,
-            notifications_enabled: true,
-            promotion_enabled: false,
-            presentation: Default::default(),
-        },
+        Capabilities::default()
+            .with_supported(true)
+            .with_promotion_enabled(true),
+        Capabilities::default().with_notifications_enabled(true),
     ] {
         driver.edit(|state| state.capabilities = capabilities);
         assert_eq!(client.capabilities().unwrap(), capabilities);

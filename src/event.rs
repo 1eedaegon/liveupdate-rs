@@ -10,6 +10,7 @@ pub const MAX_EVENTS: usize = 128;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum EventKind {
     /// The user selected a declared notification action.
+    #[non_exhaustive]
     Action {
         /// Stable action identifier from the snapshot.
         #[serde(rename = "actionId")]
@@ -18,6 +19,7 @@ pub enum EventKind {
     /// The user or system dismissed the notification.
     Dismissed,
     /// The user opened the application from the notification, as the opened activity reported.
+    #[non_exhaustive]
     Opened {
         /// The opening action, when the user tapped one instead of the content.
         #[serde(rename = "actionId", default, skip_serializing_if = "Option::is_none")]
@@ -25,6 +27,7 @@ pub enum EventKind {
     },
     /// A tap that the application's own component took, an action's target: the application
     /// acted on it already.
+    #[non_exhaustive]
     Handled {
         /// Stable action identifier from the snapshot.
         #[serde(rename = "actionId")]
@@ -32,6 +35,7 @@ pub enum EventKind {
     },
     /// What a data message from the app's server did ([`crate::push`]). The event's activity id is
     /// the activity's, and empty when the push named none.
+    #[non_exhaustive]
     #[serde(rename_all = "camelCase")]
     Pushed {
         /// `start`, `update` or `end`.
@@ -50,10 +54,52 @@ pub enum EventKind {
     Unknown,
 }
 
+impl EventKind {
+    /// A tap on the action `action_id`.
+    #[must_use]
+    pub fn action(action_id: impl Into<String>) -> Self {
+        Self::Action {
+            action_id: action_id.into(),
+        }
+    }
+
+    /// An opening of the application, by the action `action_id` or, without one, by the content.
+    #[must_use]
+    pub fn opened(action_id: Option<String>) -> Self {
+        Self::Opened { action_id }
+    }
+
+    /// A tap on the action `action_id` that the application's own component took.
+    #[must_use]
+    pub fn handled(action_id: impl Into<String>) -> Self {
+        Self::Handled {
+            action_id: action_id.into(),
+        }
+    }
+
+    /// What a push of `command` for `activity_key` did: the snapshot's revision, none for an end,
+    /// and the code of a refusal, none when it did what it asked.
+    #[must_use]
+    pub fn pushed(
+        command: impl Into<String>,
+        activity_key: impl Into<String>,
+        revision: Option<u64>,
+        code: Option<ErrorCode>,
+    ) -> Self {
+        Self::Pushed {
+            command: command.into(),
+            activity_key: activity_key.into(),
+            revision,
+            code,
+        }
+    }
+}
+
 /// One sequenced event produced by Android. A later adapter may say more of it: what this version
 /// does not know is not read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct ActivityEvent {
     /// Monotonic adapter-owned sequence.
     pub sequence: u64,
@@ -63,6 +109,13 @@ pub struct ActivityEvent {
     pub occurred_at: u64,
     /// Event kind and its typed data.
     pub kind: EventKind,
+}
+
+setters! { ActivityEvent =>
+    with_sequence(sequence: u64),
+    with_activity_id(activity_id: String),
+    with_occurred_at(occurred_at: u64),
+    with_kind(kind: EventKind),
 }
 
 impl ActivityEvent {
@@ -119,11 +172,17 @@ impl ActivityEvent {
 /// Events returned and atomically removed by one drain.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct EventBatch {
     /// Oldest-to-newest events.
     pub events: Vec<ActivityEvent>,
     /// Number of oldest events discarded since the previous drain.
     pub dropped: u64,
+}
+
+setters! { EventBatch =>
+    with_events(events: Vec<ActivityEvent>),
+    with_dropped(dropped: u64),
 }
 
 impl EventBatch {

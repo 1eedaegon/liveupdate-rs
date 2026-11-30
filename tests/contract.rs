@@ -9,12 +9,9 @@ use serde_json::json;
 // LU-CAP-1
 #[test]
 fn capabilities_use_the_stable_camel_case_contract() {
-    let capabilities = Capabilities {
-        supported: true,
-        notifications_enabled: true,
-        promotion_enabled: false,
-        presentation: PresentationCapabilities::default(),
-    };
+    let capabilities = Capabilities::default()
+        .with_supported(true)
+        .with_notifications_enabled(true);
 
     assert_eq!(
         serde_json::to_value(capabilities).unwrap(),
@@ -118,32 +115,20 @@ fn an_extension_a_reply_does_not_name_is_not_available() {
 // LU-CAP-1, LU-FALLBACK-1
 #[test]
 fn capability_helpers_separate_regular_posting_from_promotion() {
-    let regular_notification = Capabilities {
-        supported: true,
-        notifications_enabled: true,
-        promotion_enabled: false,
-        presentation: PresentationCapabilities::default(),
-    };
+    let regular_notification = Capabilities::default()
+        .with_supported(true)
+        .with_notifications_enabled(true);
     assert!(regular_notification.can_post());
     assert!(!regular_notification.can_promote());
 
-    let promoted = Capabilities {
-        promotion_enabled: true,
-        ..regular_notification
-    };
+    let promoted = regular_notification.with_promotion_enabled(true);
     assert!(promoted.can_promote());
 
-    let promotion_unsupported = Capabilities {
-        supported: false,
-        ..promoted
-    };
+    let promotion_unsupported = promoted.with_supported(false);
     assert!(promotion_unsupported.can_post());
     assert!(!promotion_unsupported.can_promote());
 
-    let notifications_disabled = Capabilities {
-        notifications_enabled: false,
-        ..promoted
-    };
+    let notifications_disabled = promoted.with_notifications_enabled(false);
     assert!(!notifications_disabled.can_post());
     assert!(!notifications_disabled.can_promote());
 }
@@ -200,39 +185,25 @@ fn an_unrecognized_promotion_state_is_forward_compatible() {
 // LU-BRIDGE-1
 #[test]
 fn records_cross_the_bridge_with_the_names_the_adapter_reads() {
-    let snapshot = Snapshot {
-        revision: 2,
-        title: "Delivery".into(),
-        status: "Soon".into(),
-        progress: None,
-        timer: Some(Timer {
-            started_at: 10,
-            ends_at: 20,
-        }),
-        stale_at: Some(30),
-        presentation: None,
-    };
-    let record = DriverRecord {
-        reported_state: None,
-        dismiss_at: None,
-        id: "id".into(),
-        origin: StartRequest {
-            placement: liveupdate::Placement::Tagged,
-            start_at: None,
-            activity_key: "delivery:1".into(),
-            schema_version: 1,
-            template: Template::Timer,
-            fallback: Fallback::None,
-            visibility: Visibility::Secret,
-            snapshot: snapshot.clone(),
-        },
-        snapshot: snapshot.clone(),
-        state: ActivityState::Unknown,
-        promotion_requested: true,
-        promotion_state: PromotionState::Unknown,
-        awaiting_observation: true,
-        post_failed: false,
-    };
+    let snapshot = Snapshot::new(2, "Delivery", "Soon")
+        .with_timer(Timer::new(10, 20))
+        .with_stale_at(30);
+    let record = DriverRecord::new(
+        "id",
+        StartRequest::new(
+            "delivery:1",
+            Fallback::None,
+            Visibility::Secret,
+            snapshot.clone(),
+        )
+        .with_schema_version(1)
+        .with_template(Template::Timer),
+        ActivityState::Unknown,
+        true,
+        PromotionState::Unknown,
+    )
+    .with_snapshot(snapshot.clone())
+    .with_awaiting_observation(true);
     let snapshot_json = json!({
         "revision": 2,
         "title": "Delivery",
@@ -275,27 +246,17 @@ fn records_cross_the_bridge_with_the_names_the_adapter_reads() {
 // LU-BRIDGE-1
 #[test]
 fn public_records_do_not_leak_cross_platform_backend_discriminators() {
-    let record = ActivityRecord {
-        id: "id".into(),
-        activity_key: "delivery:1".into(),
-        schema_version: 1,
-        template: Template::Progress,
-        snapshot: Snapshot {
-            revision: 2,
-            title: "Delivery".into(),
-            status: "Soon".into(),
-            progress: Some(0.5),
-            timer: None,
-            stale_at: None,
-            presentation: None,
-        },
-        state: ActivityState::Active,
-        visibility: Visibility::Unknown,
-        degraded_features: vec!["nativeLiveActivity".into()],
-        start_at: None,
-        promotion_requested: true,
-        promotion_state: PromotionState::NotPromoted,
-    };
+    let record = ActivityRecord::new(
+        "id",
+        "delivery:1",
+        Snapshot::new(2, "Delivery", "Soon").with_progress(0.5),
+        ActivityState::Active,
+        true,
+        PromotionState::NotPromoted,
+    )
+    .with_schema_version(1)
+    .with_template(Template::Progress)
+    .with_degraded_features(vec!["nativeLiveActivity".into()]);
 
     assert_eq!(
         serde_json::to_value(record).unwrap(),

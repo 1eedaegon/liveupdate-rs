@@ -10,35 +10,22 @@ use liveupdate::{
 use serde_json::json;
 
 fn event(sequence: u64, occurred_at: u64, activity_id: &str, kind: EventKind) -> ActivityEvent {
-    ActivityEvent {
-        sequence,
-        activity_id: activity_id.into(),
-        occurred_at,
-        kind,
-    }
+    ActivityEvent::new(sequence, activity_id, occurred_at, kind)
 }
 
 // LU-V2-EVENT-1, LU-COMPAT-3
 #[test]
 fn event_wire_shapes_are_stable_and_javascript_safe() {
-    let action = ActivityEvent {
-        sequence: 7,
-        activity_id: "activity-id".into(),
-        occurred_at: 1_700_000_000_000,
-        kind: EventKind::Action {
-            action_id: "cancel".into(),
-        },
-    };
-    let dismissed = ActivityEvent {
-        sequence: 8,
-        activity_id: "activity-id".into(),
-        occurred_at: 1_700_000_000_100,
-        kind: EventKind::Dismissed,
-    };
-    let batch = EventBatch {
-        events: vec![action, dismissed],
-        dropped: 2,
-    };
+    let action = ActivityEvent::new(
+        7,
+        "activity-id",
+        1_700_000_000_000,
+        EventKind::action("cancel"),
+    );
+    let dismissed = ActivityEvent::new(8, "activity-id", 1_700_000_000_100, EventKind::Dismissed);
+    let batch = EventBatch::default()
+        .with_events(vec![action, dismissed])
+        .with_dropped(2);
 
     assert_eq!(
         serde_json::to_value(&batch).unwrap(),
@@ -89,25 +76,19 @@ fn event_validation_checks_exact_numeric_identifier_and_batch_boundaries() {
     }
     for action_id in ["", "-cancel", "cancel now", &"x".repeat(65)] {
         assert!(
-            event(
-                1,
-                1,
-                "activity-id",
-                EventKind::Action {
-                    action_id: action_id.into(),
-                },
-            )
-            .validate()
-            .is_err()
+            event(1, 1, "activity-id", EventKind::action(action_id),)
+                .validate()
+                .is_err()
         );
     }
 
-    let full = EventBatch {
-        events: (1..=MAX_EVENTS)
-            .map(|sequence| event(sequence as u64, 1, "activity-id", EventKind::Dismissed))
-            .collect(),
-        dropped: MAX_SAFE_INTEGER,
-    };
+    let full = EventBatch::default()
+        .with_events(
+            (1..=MAX_EVENTS)
+                .map(|sequence| event(sequence as u64, 1, "activity-id", EventKind::Dismissed))
+                .collect::<Vec<_>>(),
+        )
+        .with_dropped(MAX_SAFE_INTEGER);
     full.validate().unwrap();
     let mut too_many = full.clone();
     too_many
@@ -123,17 +104,12 @@ fn event_validation_checks_exact_numeric_identifier_and_batch_boundaries() {
 #[test]
 fn one_client_atomically_drains_events_and_the_next_drain_is_empty() {
     let driver = FakeDriver::default();
-    let expected = EventBatch {
-        events: vec![ActivityEvent {
-            sequence: 1,
-            activity_id: "activity-id".into(),
-            occurred_at: 1_000,
-            kind: EventKind::Action {
-                action_id: "confirm".into(),
-            },
-        }],
-        dropped: 0,
-    };
+    let expected = EventBatch::default().with_events(vec![ActivityEvent::new(
+        1,
+        "activity-id",
+        1_000,
+        EventKind::action("confirm"),
+    )]);
     driver.edit(|state| state.events = expected.clone());
     let client = LiveUpdate::new(driver.clone());
 

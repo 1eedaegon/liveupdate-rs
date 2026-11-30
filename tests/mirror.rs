@@ -11,14 +11,11 @@ use liveupdate::{
 use serde_json::json;
 
 fn mirrored(watch_mirror: bool, local_only: bool) -> Snapshot {
-    Snapshot {
-        presentation: Some(AndroidPresentation {
-            watch_mirror,
-            local_only,
-            ..AndroidPresentation::new(PresentationStyle::Standard)
-        }),
-        ..Snapshot::new(0, "Ride", "On the way")
-    }
+    Snapshot::new(0, "Ride", "On the way").with_presentation(
+        AndroidPresentation::new(PresentationStyle::Standard)
+            .with_watch_mirror(watch_mirror)
+            .with_local_only(local_only),
+    )
 }
 
 fn start(snapshot: Snapshot) -> StartRequest {
@@ -52,24 +49,12 @@ fn a_mirror_needs_the_adapters_capability() {
     assert!(driver.records().is_empty());
     let plain = client.start(start(mirrored(false, false))).unwrap();
     assert_code(
-        client.update(
-            &plain.id,
-            Snapshot {
-                revision: 1,
-                ..mirrored(true, false)
-            },
-        ),
+        client.update(&plain.id, mirrored(true, false).with_revision(1)),
         ErrorCode::UnsupportedFeature,
     );
     driver.edit(|state| state.capabilities.presentation.watch_mirror = true);
     let updated = client
-        .update(
-            &plain.id,
-            Snapshot {
-                revision: 1,
-                ..mirrored(true, false)
-            },
-        )
+        .update(&plain.id, mirrored(true, false).with_revision(1))
         .unwrap();
     assert_eq!(updated.snapshot.revision, 1);
 }

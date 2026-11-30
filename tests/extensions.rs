@@ -13,33 +13,13 @@ use liveupdate::{
 use serde_json::{Value, json};
 
 fn progress(value: u32) -> PresentationStyle {
-    PresentationStyle::Progress(ProgressStyle {
-        progress: value,
-        indeterminate: false,
-        styled_by_progress: false,
-        segments: vec![ProgressSegment {
-            length: 100,
-            id: None,
-            color: None,
-            semantic_style: None,
-        }],
-        points: Vec::new(),
-        start_icon: None,
-        end_icon: None,
-        tracker_icon: None,
-    })
+    PresentationStyle::Progress(
+        ProgressStyle::new(value, vec![ProgressSegment::new(100)]).with_styled_by_progress(false),
+    )
 }
 
 fn rich(revision: u64, presentation: AndroidPresentation) -> Snapshot {
-    Snapshot {
-        revision,
-        title: "Delivery".into(),
-        status: "Preparing".into(),
-        progress: None,
-        timer: None,
-        stale_at: None,
-        presentation: Some(presentation),
-    }
+    Snapshot::new(revision, "Delivery", "Preparing").with_presentation(presentation)
 }
 
 fn styled(revision: u64, style: PresentationStyle) -> Snapshot {
@@ -47,16 +27,10 @@ fn styled(revision: u64, style: PresentationStyle) -> Snapshot {
 }
 
 fn rich_request(key: &str, snapshot: Snapshot) -> StartRequest {
-    StartRequest {
-        activity_key: key.into(),
-        schema_version: 2,
-        template: snapshot.template().unwrap(),
-        fallback: Fallback::Notification,
-        visibility: Visibility::Private,
-        snapshot,
-        placement: Placement::Tagged,
-        start_at: None,
-    }
+    let template = snapshot.template().unwrap();
+    StartRequest::new(key, Fallback::Notification, Visibility::Private, snapshot)
+        .with_schema_version(2)
+        .with_template(template)
 }
 
 fn assert_invalid(result: liveupdate::Result<()>) {
@@ -64,20 +38,13 @@ fn assert_invalid(result: liveupdate::Result<()>) {
 }
 
 fn with_url(url: &str) -> AndroidPresentation {
-    AndroidPresentation {
-        open_url: Some(url.into()),
-        ..AndroidPresentation::new(PresentationStyle::Standard)
-    }
+    AndroidPresentation::new(PresentationStyle::Standard).with_open_url(url)
 }
 
 fn with_action_url(url: &str) -> AndroidPresentation {
-    AndroidPresentation {
-        actions: vec![NotificationAction {
-            open_url: Some(url.into()),
-            ..NotificationAction::new("track", "Track")
-        }],
-        ..AndroidPresentation::new(PresentationStyle::Standard)
-    }
+    AndroidPresentation::new(PresentationStyle::Standard).with_actions(vec![
+        NotificationAction::new("track", "Track").with_open_url(url),
+    ])
 }
 
 // LU-V2-LINK-1
@@ -125,17 +92,12 @@ fn a_link_is_an_absolute_printable_ascii_url_with_an_allowed_lowercase_scheme() 
 // LU-V2-LINK-1, LU-V2-COMPAT-2
 #[test]
 fn links_have_a_stable_wire_shape_and_are_left_out_when_unset() {
-    let opening = AndroidPresentation {
-        open_url: Some("myapp://orders/42".into()),
-        actions: vec![
-            NotificationAction {
-                open_url: Some("myapp://orders/42/map".into()),
-                ..NotificationAction::new("track", "Track")
-            },
+    let opening = AndroidPresentation::new(PresentationStyle::Standard)
+        .with_open_url("myapp://orders/42")
+        .with_actions(vec![
+            NotificationAction::new("track", "Track").with_open_url("myapp://orders/42/map"),
             NotificationAction::new("cancel", "Cancel"),
-        ],
-        ..AndroidPresentation::new(PresentationStyle::Standard)
-    };
+        ]);
     let wire = serde_json::to_value(&opening).unwrap();
     assert_eq!(
         wire,
@@ -157,24 +119,12 @@ fn links_have_a_stable_wire_shape_and_are_left_out_when_unset() {
 // LU-V2-EVENT-7
 #[test]
 fn an_opened_event_names_its_action_only_when_one_opened_the_application() {
-    let event = |sequence, kind| ActivityEvent {
-        sequence,
-        activity_id: "activity-id".into(),
-        occurred_at: 1_700_000_000_000,
-        kind,
-    };
-    let batch = EventBatch {
-        events: vec![
-            event(1, EventKind::Opened { action_id: None }),
-            event(
-                2,
-                EventKind::Opened {
-                    action_id: Some("track".into()),
-                },
-            ),
-        ],
-        dropped: 0,
-    };
+    let event =
+        |sequence, kind| ActivityEvent::new(sequence, "activity-id", 1_700_000_000_000, kind);
+    let batch = EventBatch::default().with_events(vec![
+        event(1, EventKind::opened(None)),
+        event(2, EventKind::opened(Some("track".into()))),
+    ]);
     let wire = serde_json::to_value(&batch).unwrap();
     assert_eq!(wire["events"][0]["kind"], json!({ "kind": "opened" }));
     assert_eq!(
@@ -187,12 +137,7 @@ fn an_opened_event_names_its_action_only_when_one_opened_the_application() {
     );
     batch.validate().unwrap();
 
-    let invalid = event(
-        1,
-        EventKind::Opened {
-            action_id: Some("not valid".into()),
-        },
-    );
+    let invalid = event(1, EventKind::opened(Some("not valid".into())));
     assert_invalid(invalid.validate());
     // An action id is all an opened event says: another member is not read.
     let mut later = wire;
@@ -207,10 +152,7 @@ fn an_opened_event_names_its_action_only_when_one_opened_the_application() {
 // LU-V2-ALERT-1
 #[test]
 fn an_alert_is_a_flag_of_one_snapshot_and_is_not_carried_to_the_next() {
-    let alerting = AndroidPresentation {
-        alert: true,
-        ..AndroidPresentation::new(PresentationStyle::Standard)
-    };
+    let alerting = AndroidPresentation::new(PresentationStyle::Standard).with_alert(true);
     alerting.validate().unwrap();
     assert_eq!(
         serde_json::to_value(&alerting).unwrap(),
@@ -244,13 +186,8 @@ fn an_alert_is_a_flag_of_one_snapshot_and_is_not_carried_to_the_next() {
 }
 
 fn with_public(title: &str, status: &str) -> AndroidPresentation {
-    AndroidPresentation {
-        public_version: Some(PublicVersion {
-            title: title.into(),
-            status: status.into(),
-        }),
-        ..AndroidPresentation::new(PresentationStyle::Standard)
-    }
+    AndroidPresentation::new(PresentationStyle::Standard)
+        .with_public_version(PublicVersion::new(title, status))
 }
 
 // LU-V2-PUBLIC-1
@@ -288,13 +225,7 @@ fn a_public_version_is_bounded_and_needs_a_private_activity() {
     );
     private.validate().unwrap();
     for visibility in [Visibility::Public, Visibility::Secret] {
-        assert_invalid(
-            StartRequest {
-                visibility,
-                ..private.clone()
-            }
-            .validate(),
-        );
+        assert_invalid(private.clone().with_visibility(visibility).validate());
     }
 }
 
@@ -304,10 +235,10 @@ fn an_update_cannot_give_a_public_version_to_an_activity_that_is_not_private() {
     let driver = FakeDriver::default();
     let client = LiveUpdate::new(driver.clone());
     let public_activity = client
-        .start(StartRequest {
-            visibility: Visibility::Public,
-            ..rich_request("delivery:1", styled(0, PresentationStyle::Standard))
-        })
+        .start(
+            rich_request("delivery:1", styled(0, PresentationStyle::Standard))
+                .with_visibility(Visibility::Public),
+        )
         .unwrap();
     assert_code(
         client.update(
@@ -335,12 +266,10 @@ fn an_update_cannot_give_a_public_version_to_an_activity_that_is_not_private() {
 // LU-V2-BRAND-1
 #[test]
 fn branding_takes_a_resource_icon_a_color_and_a_short_text() {
-    let branded = AndroidPresentation {
-        small_icon: Some(IconSource::Resource("ic_delivery".into())),
-        accent_color: Some(0xff21_96f3),
-        sub_text: Some("x".repeat(64)),
-        ..AndroidPresentation::new(PresentationStyle::Standard)
-    };
+    let branded = AndroidPresentation::new(PresentationStyle::Standard)
+        .with_small_icon(IconSource::Resource("ic_delivery".into()))
+        .with_accent_color(0xff21_96f3)
+        .with_sub_text("x".repeat(64));
     branded.validate().unwrap();
     let wire = serde_json::to_value(&branded).unwrap();
     assert_eq!(
@@ -354,22 +283,14 @@ fn branding_takes_a_resource_icon_a_color_and_a_short_text() {
     );
 
     for invalid in [
-        AndroidPresentation {
-            small_icon: Some(IconSource::AppFile("icons/delivery.png".into())),
-            ..branded.clone()
-        },
-        AndroidPresentation {
-            small_icon: Some(IconSource::Resource("Ic-Delivery".into())),
-            ..branded.clone()
-        },
-        AndroidPresentation {
-            sub_text: Some("x".repeat(65)),
-            ..branded.clone()
-        },
-        AndroidPresentation {
-            sub_text: Some(String::new()),
-            ..branded.clone()
-        },
+        branded
+            .clone()
+            .with_small_icon(IconSource::AppFile("icons/delivery.png".into())),
+        branded
+            .clone()
+            .with_small_icon(IconSource::Resource("Ic-Delivery".into())),
+        branded.clone().with_sub_text("x".repeat(65)),
+        branded.clone().with_sub_text(String::new()),
     ] {
         assert_invalid(invalid.validate());
     }
@@ -392,11 +313,7 @@ fn a_placement_is_part_of_a_schema_two_start_and_left_out_when_tagged() {
         tagged
     );
 
-    let foreground = StartRequest {
-        placement: Placement::Foreground,
-        start_at: None,
-        ..tagged
-    };
+    let foreground = tagged.with_placement(Placement::Foreground);
     foreground.validate().unwrap();
     let mut expected = wire;
     expected["placement"] = json!("foreground");
@@ -409,12 +326,9 @@ fn a_placement_is_part_of_a_schema_two_start_and_left_out_when_tagged() {
     assert!(serde_json::from_value::<StartRequest>(expected).is_err());
 
     assert_invalid(
-        StartRequest {
-            placement: Placement::Foreground,
-            start_at: None,
-            ..request("delivery:1")
-        }
-        .validate(),
+        request("delivery:1")
+            .with_placement(Placement::Foreground)
+            .validate(),
     );
     assert!(
         serde_json::to_value(request("delivery:1"))
@@ -425,11 +339,7 @@ fn a_placement_is_part_of_a_schema_two_start_and_left_out_when_tagged() {
 }
 
 fn foreground_request(key: &str) -> StartRequest {
-    StartRequest {
-        placement: Placement::Foreground,
-        start_at: None,
-        ..rich_request(key, styled(0, PresentationStyle::Standard))
-    }
+    rich_request(key, styled(0, PresentationStyle::Standard)).with_placement(Placement::Foreground)
 }
 
 // LU-FGS-2
@@ -483,9 +393,7 @@ fn the_foreground_placement_needs_its_capability_and_one_live_activity_has_it() 
 
     // A holder whose last content still stays, or whose notification the user removed, is not live.
     driver.edit(|state| state.capabilities.presentation.delayed_end = true);
-    client
-        .end(&next.id, EndPolicy::After { at: 5_000 })
-        .unwrap();
+    client.end(&next.id, EndPolicy::after(5_000)).unwrap();
     let third = client.start(foreground_request("ride:3")).unwrap();
     driver.dismiss(&third.id);
     client.start(foreground_request("ride:4")).unwrap();
@@ -502,10 +410,7 @@ fn a_schema_two_update_may_change_the_style_and_the_record_follows_it() {
 
     let arrived = styled(
         1,
-        PresentationStyle::BigText(BigTextStyle {
-            text: "Left at the door".into(),
-            summary: None,
-        }),
+        PresentationStyle::BigText(BigTextStyle::new("Left at the door")),
     );
     let updated = client.update(&started.id, arrived.clone()).unwrap();
     assert_eq!(updated.template, Template::BigText);
@@ -571,9 +476,7 @@ fn a_delayed_end_posts_the_last_content_in_its_final_form() {
     );
     driver.take_calls();
 
-    let ended = client
-        .end(&started.id, EndPolicy::After { at: 5_000 })
-        .unwrap();
+    let ended = client.end(&started.id, EndPolicy::after(5_000)).unwrap();
 
     assert_eq!(ended.state, ActivityState::Ended);
     assert_eq!(
@@ -602,9 +505,7 @@ fn a_delayed_end_posts_the_last_content_in_its_final_form() {
     assert_eq!(client.list().unwrap()[0].state, ActivityState::Ended);
     driver.edit(|state| state.capabilities.presentation.delayed_end = false);
     driver.take_calls();
-    let again = client
-        .end(&started.id, EndPolicy::After { at: 9_000 })
-        .unwrap();
+    let again = client.end(&started.id, EndPolicy::after(9_000)).unwrap();
     assert_eq!(again.state, ActivityState::Ended);
     assert_eq!(driver.take_calls(), ["read", "observe"]);
     assert_eq!(driver.counts(), (2, 0));
@@ -628,9 +529,7 @@ fn a_delayed_end_does_not_post_what_the_user_removed_and_a_failed_final_post_is_
     driver.dismiss(&removed.id);
     assert_eq!(client.list().unwrap()[0].state, ActivityState::Dismissed);
 
-    let ended = client
-        .end(&removed.id, EndPolicy::After { at: 5_000 })
-        .unwrap();
+    let ended = client.end(&removed.id, EndPolicy::after(5_000)).unwrap();
     assert_eq!(ended.state, ActivityState::Ended);
     assert_eq!(driver.records()[0].dismiss_at, None);
     assert_eq!(driver.counts(), (1, 1));
@@ -639,7 +538,7 @@ fn a_delayed_end_does_not_post_what_the_user_removed_and_a_failed_final_post_is_
     let failing = client.start(request("delivery:2")).unwrap();
     driver.edit(|state| state.fail_next_post = true);
     assert_code(
-        client.end(&failing.id, EndPolicy::After { at: 5_000 }),
+        client.end(&failing.id, EndPolicy::after(5_000)),
         ErrorCode::NativeError,
     );
     let stored = driver
@@ -736,10 +635,8 @@ fn a_presentation_carries_the_ongoing_activity_unless_it_says_otherwise() {
         with
     );
 
-    let without = AndroidPresentation {
-        wear_ongoing_activity: false,
-        ..AndroidPresentation::new(PresentationStyle::Standard)
-    };
+    let without =
+        AndroidPresentation::new(PresentationStyle::Standard).with_wear_ongoing_activity(false);
     let written = serde_json::to_value(&without).unwrap();
     assert_eq!(written["wearOngoingActivity"], json!(false));
     assert_eq!(
@@ -766,18 +663,16 @@ fn a_presentation_carries_the_ongoing_activity_unless_it_says_otherwise() {
     // It is content: another value is another revision of the activity.
     let driver = FakeDriver::default();
     let client = LiveUpdate::new(driver.clone());
-    let content = |revision: u64, presentation: &AndroidPresentation| Snapshot {
-        progress: None,
-        presentation: Some(presentation.clone()),
-        ..snapshot(revision)
+    let content = |revision: u64, presentation: &AndroidPresentation| {
+        common::bare_snapshot(revision).with_presentation(presentation.clone())
     };
     let started = client
-        .start(StartRequest {
-            schema_version: 2,
-            template: Template::Standard,
-            snapshot: content(0, &with),
-            ..request("watch")
-        })
+        .start(
+            request("watch")
+                .with_schema_version(2)
+                .with_template(Template::Standard)
+                .with_snapshot(content(0, &with)),
+        )
         .unwrap();
     assert_code(
         client.update(&started.id, content(0, &without)),

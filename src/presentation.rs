@@ -81,6 +81,7 @@ impl IconSource {
 /// One action button delivered back as an [`crate::ActivityEvent`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct NotificationAction {
     /// Stable caller-owned action identifier.
     pub id: String,
@@ -103,6 +104,15 @@ pub struct NotificationAction {
     /// it as an [`crate::EventKind::Handled`] event.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target: Option<ActionTarget>,
+}
+
+setters! { NotificationAction =>
+    with_id(id: String),
+    with_title(title: String),
+    with_icon(icon: Option<IconSource>),
+    with_authentication_required(authentication_required: bool),
+    with_open_url(open_url: Option<String>),
+    with_target(target: Option<ActionTarget>),
 }
 
 impl NotificationAction {
@@ -150,6 +160,7 @@ pub enum TargetKind {
 /// any Java package; with an intent action, when one component tells its targets apart.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ActionTarget {
     /// The kind of component.
     pub kind: TargetKind,
@@ -158,6 +169,12 @@ pub struct ActionTarget {
     /// The intent's action, printable ASCII without spaces.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub action: Option<String>,
+}
+
+setters! { ActionTarget =>
+    with_kind(kind: TargetKind),
+    with_component(component: String),
+    with_action(action: Option<String>),
 }
 
 impl ActionTarget {
@@ -203,12 +220,18 @@ fn valid_intent_action(value: &str) -> bool {
 /// Optional BigTextStyle details.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct BigTextStyle {
     /// Expanded notification text.
     pub text: String,
     /// Optional summary below the expanded text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
+}
+
+setters! { BigTextStyle =>
+    with_text(text: String),
+    with_summary(summary: Option<String>),
 }
 
 impl BigTextStyle {
@@ -234,6 +257,7 @@ impl BigTextStyle {
 /// A colored part of a rich progress track.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ProgressSegment {
     /// Positive relative length.
     pub length: u32,
@@ -246,6 +270,13 @@ pub struct ProgressSegment {
     /// Optional API 37 semantic styling.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub semantic_style: Option<SemanticStyle>,
+}
+
+setters! { ProgressSegment =>
+    with_length(length: u32),
+    with_id(id: Option<u32>),
+    with_color(color: Option<u32>),
+    with_semantic_style(semantic_style: Option<SemanticStyle>),
 }
 
 impl ProgressSegment {
@@ -264,6 +295,7 @@ impl ProgressSegment {
 /// A colored marker on a rich progress track.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ProgressPoint {
     /// Positive position in segment units.
     pub position: u32,
@@ -276,6 +308,13 @@ pub struct ProgressPoint {
     /// Optional API 37 semantic styling.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub semantic_style: Option<SemanticStyle>,
+}
+
+setters! { ProgressPoint =>
+    with_position(position: u32),
+    with_id(id: Option<u32>),
+    with_color(color: Option<u32>),
+    with_semantic_style(semantic_style: Option<SemanticStyle>),
 }
 
 impl ProgressPoint {
@@ -294,6 +333,7 @@ impl ProgressPoint {
 /// Android's rich progress system style.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ProgressStyle {
     /// Current progress in the same units as the segments.
     pub progress: u32,
@@ -318,6 +358,17 @@ pub struct ProgressStyle {
     /// Optional icon tracking current progress.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tracker_icon: Option<IconSource>,
+}
+
+setters! { ProgressStyle =>
+    with_progress(progress: u32),
+    with_indeterminate(indeterminate: bool),
+    with_styled_by_progress(styled_by_progress: bool),
+    with_segments(segments: Vec<ProgressSegment>),
+    with_points(points: Vec<ProgressPoint>),
+    with_start_icon(start_icon: Option<IconSource>),
+    with_end_icon(end_icon: Option<IconSource>),
+    with_tracker_icon(tracker_icon: Option<IconSource>),
 }
 
 impl ProgressStyle {
@@ -398,11 +449,17 @@ impl ProgressStyle {
 /// Chronometer details for a timer presentation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct TimerStyle {
     /// Timer interval.
     pub timer: Timer,
     /// Count down to the end; otherwise count up from the start.
     pub counts_down: bool,
+}
+
+setters! { TimerStyle =>
+    with_timer(timer: Timer),
+    with_counts_down(counts_down: bool),
 }
 
 impl TimerStyle {
@@ -431,6 +488,7 @@ impl TimerStyle {
 #[non_exhaustive]
 pub enum MetricValue {
     /// Integer value with an optional short unit.
+    #[non_exhaustive]
     Integer {
         /// Value shown by Android.
         value: i32,
@@ -439,6 +497,7 @@ pub enum MetricValue {
         unit: Option<String>,
     },
     /// Decimal value with an optional short unit.
+    #[non_exhaustive]
     Decimal {
         /// Finite value representable as an Android float.
         value: f64,
@@ -449,6 +508,7 @@ pub enum MetricValue {
     /// Fixed short text.
     Text(String),
     /// Running stopwatch from a Unix timestamp in milliseconds.
+    #[non_exhaustive]
     Stopwatch {
         /// Stopwatch start. Versions up to 0.3.0 wrote `started_at`, which the adapter refused:
         /// it is still read.
@@ -456,6 +516,7 @@ pub enum MetricValue {
         started_at: u64,
     },
     /// Running countdown to a Unix timestamp in milliseconds.
+    #[non_exhaustive]
     Countdown {
         /// Countdown end. Versions up to 0.3.0 wrote `ends_at`, which the adapter refused: it is
         /// still read.
@@ -465,6 +526,30 @@ pub enum MetricValue {
 }
 
 impl MetricValue {
+    /// An integer `value`, with a short `unit` or none.
+    #[must_use]
+    pub fn integer(value: i32, unit: Option<String>) -> Self {
+        Self::Integer { value, unit }
+    }
+
+    /// A decimal `value`, with a short `unit` or none.
+    #[must_use]
+    pub fn decimal(value: f64, unit: Option<String>) -> Self {
+        Self::Decimal { value, unit }
+    }
+
+    /// A stopwatch that runs from `started_at`, in Unix milliseconds.
+    #[must_use]
+    pub fn stopwatch(started_at: u64) -> Self {
+        Self::Stopwatch { started_at }
+    }
+
+    /// A countdown that runs to `ends_at`, in Unix milliseconds.
+    #[must_use]
+    pub fn countdown(ends_at: u64) -> Self {
+        Self::Countdown { ends_at }
+    }
+
     fn validate(&self) -> Result<()> {
         match self {
             Self::Integer { unit, .. } => validate_unit(unit.as_deref()),
@@ -485,6 +570,7 @@ impl MetricValue {
 /// One labeled metric.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Metric {
     /// Short metric label.
     pub label: String,
@@ -493,6 +579,12 @@ pub struct Metric {
     /// Optional semantic styling.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub semantic_style: Option<SemanticStyle>,
+}
+
+setters! { Metric =>
+    with_label(label: String),
+    with_value(value: MetricValue),
+    with_semantic_style(semantic_style: Option<SemanticStyle>),
 }
 
 impl Metric {
@@ -518,12 +610,18 @@ impl Metric {
 /// Android's API 37 metric system style.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct MetricStyle {
     /// One to three metrics.
     pub metrics: Vec<Metric>,
     /// Optional zero-based critical metric used by compact surfaces.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub critical_metric: Option<u8>,
+}
+
+setters! { MetricStyle =>
+    with_metrics(metrics: Vec<Metric>),
+    with_critical_metric(critical_metric: Option<u8>),
 }
 
 impl MetricStyle {
@@ -597,6 +695,7 @@ impl PresentationStyle {
 /// Explicit Samsung Now Bar text mapping. `SamsungNowBar::default()` takes the title and the status.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct SamsungNowBar {
     /// Optional first line; title is used when absent.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -604,6 +703,11 @@ pub struct SamsungNowBar {
     /// Optional second line; status is used when absent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub secondary: Option<String>,
+}
+
+setters! { SamsungNowBar =>
+    with_primary(primary: Option<String>),
+    with_secondary(secondary: Option<String>),
 }
 
 impl SamsungNowBar {
@@ -620,11 +724,17 @@ impl SamsungNowBar {
 /// What a secure lock screen shows instead of a private activity's content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct PublicVersion {
     /// Title, limited to 120 Unicode scalar values.
     pub title: String,
     /// Status, limited to 240 Unicode scalar values.
     pub status: String,
+}
+
+setters! { PublicVersion =>
+    with_title(title: String),
+    with_status(status: String),
 }
 
 impl PublicVersion {
@@ -650,6 +760,7 @@ impl PublicVersion {
 /// Resolved Android presentation attached to a schema-v2 snapshot.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct AndroidPresentation {
     /// System style and its typed data.
     pub style: PresentationStyle,
@@ -707,9 +818,27 @@ pub struct AndroidPresentation {
     pub watch_mirror: bool,
 }
 
+setters! { AndroidPresentation =>
+    with_style(style: PresentationStyle),
+    with_short_critical_text(short_critical_text: Option<String>),
+    with_large_icon(large_icon: Option<IconSource>),
+    with_actions(actions: Vec<NotificationAction>),
+    with_samsung_now_bar(samsung_now_bar: Option<SamsungNowBar>),
+    with_chronometer(chronometer: Option<TimerStyle>),
+    with_open_url(open_url: Option<String>),
+    with_alert(alert: bool),
+    with_public_version(public_version: Option<PublicVersion>),
+    with_small_icon(small_icon: Option<IconSource>),
+    with_accent_color(accent_color: Option<u32>),
+    with_sub_text(sub_text: Option<String>),
+    with_wear_ongoing_activity(wear_ongoing_activity: bool),
+    with_local_only(local_only: bool),
+    with_watch_mirror(watch_mirror: bool),
+}
+
 impl AndroidPresentation {
-    /// A presentation of `style` with none of the optional members, to build on:
-    /// `AndroidPresentation { large_icon: Some(icon), ..AndroidPresentation::new(style) }`. It
+    /// A presentation of `style` with none of the optional members, to build on with its setters:
+    /// `AndroidPresentation::new(style).with_large_icon(icon)`. It
     /// carries a watch's Ongoing Activity, as every presentation that does not turn it off.
     #[must_use]
     pub fn new(style: PresentationStyle) -> Self {

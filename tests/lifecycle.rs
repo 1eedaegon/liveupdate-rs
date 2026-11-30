@@ -5,7 +5,7 @@ mod common;
 use common::{FakeDriver, assert_code, request, snapshot, timer_snapshot};
 use liveupdate::{
     ActivityState, EndPolicy, ErrorCode, Fallback, LiveUpdate, MAX_TIMESTAMP, PromotionState,
-    Snapshot, Template, Timer, Visibility,
+    Template, Timer, Visibility,
 };
 use std::{
     panic::{AssertUnwindSafe, catch_unwind},
@@ -216,15 +216,7 @@ fn revisions_reject_stale_conflicting_and_template_changing_updates() {
     assert_code(
         client.update(
             &first.id,
-            Snapshot {
-                revision: 3,
-                progress: None,
-                timer: Some(Timer {
-                    started_at: 1,
-                    ends_at: 2,
-                }),
-                ..snapshot(3)
-            },
+            common::bare_snapshot(3).with_timer(Timer::new(1, 2)),
         ),
         ErrorCode::InvalidInput,
     );
@@ -359,22 +351,17 @@ fn a_delayed_end_needs_an_adapter_that_offers_it() {
     let driver = FakeDriver::default();
     let client = LiveUpdate::new(driver.clone());
     assert_code(
-        client.end("missing", EndPolicy::After { at: 1 }),
+        client.end("missing", EndPolicy::after(1)),
         ErrorCode::NotFound,
     );
     let started = client.start(request("delivery:1")).unwrap();
 
     assert_code(
-        client.end(&started.id, EndPolicy::After { at: MAX_TIMESTAMP }),
+        client.end(&started.id, EndPolicy::after(MAX_TIMESTAMP)),
         ErrorCode::UnsupportedFeature,
     );
     assert_code(
-        client.end(
-            &started.id,
-            EndPolicy::After {
-                at: MAX_TIMESTAMP + 1,
-            },
-        ),
+        client.end(&started.id, EndPolicy::after(MAX_TIMESTAMP + 1)),
         ErrorCode::InvalidInput,
     );
     assert_eq!(client.list().unwrap()[0].state, ActivityState::Active);
@@ -447,12 +434,7 @@ fn invalid_requests_never_reach_the_driver() {
     assert_code(client.update(&started.id, nan), ErrorCode::InvalidInput);
     assert_code(client.update("", snapshot(1)), ErrorCode::InvalidInput);
     assert_code(
-        client.end(
-            &started.id,
-            EndPolicy::After {
-                at: MAX_TIMESTAMP + 1,
-            },
-        ),
+        client.end(&started.id, EndPolicy::after(MAX_TIMESTAMP + 1)),
         ErrorCode::InvalidInput,
     );
 
@@ -532,9 +514,7 @@ fn error_messages_never_repeat_notification_content() {
         client.start(conflict).unwrap_err(),
         client.update(&started.id, same_revision).unwrap_err(),
         client.start(invalid).unwrap_err(),
-        client
-            .end(&started.id, EndPolicy::After { at: 1 })
-            .unwrap_err(),
+        client.end(&started.id, EndPolicy::after(1)).unwrap_err(),
     ];
     for error in errors {
         assert!(!error.message.contains("Secret"), "{error}");

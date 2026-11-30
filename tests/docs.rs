@@ -66,8 +66,8 @@ fn the_primary_example_uses_the_rich_schema() {
     for required in [
         "StartRequest::new(",
         "Snapshot::new(",
-        "presentation: Some(AndroidPresentation",
-        "PresentationStyle::Progress",
+        ".with_presentation(",
+        "PresentationStyle::Progress(",
         "ProgressSegment::new(",
         "NotificationAction::new(",
     ] {
@@ -76,10 +76,16 @@ fn the_primary_example_uses_the_rich_schema() {
             "the primary example does not demonstrate {required}"
         );
     }
-    assert!(
-        !example.contains("schema_version: 1"),
-        "the primary example still uses the legacy schema"
-    );
+    for legacy in [
+        "schema_version: 1",
+        "with_schema_version(1)",
+        "with_progress(",
+    ] {
+        assert!(
+            !example.contains(legacy),
+            "the primary example still uses the legacy schema"
+        );
+    }
 }
 
 // LU-DOCS-2
@@ -148,38 +154,38 @@ fn the_docs_state_what_an_app_must_know() {
         "`PresentationStyle::Progress(",
         "`PresentationStyle::Timer(",
         "`PresentationStyle::Metric(",
-        "`short_critical_text:",
-        "`large_icon:",
+        "`.with_short_critical_text(",
+        "`.with_large_icon(",
         "`NotificationAction::new(",
-        "authentication_required: true",
-        "`open_url:",
-        "`chronometer:",
-        "`alert: true`",
-        "`public_version:",
-        "`small_icon:",
-        "`accent_color:",
-        "`sub_text:",
-        "`samsung_now_bar:",
-        "`placement: Placement::Foreground`",
-        "`end(id, EndPolicy::After { at })`",
+        "with_authentication_required(true)",
+        "with_open_url(",
+        "`.with_chronometer(",
+        "`.with_alert(true)`",
+        "`.with_public_version(",
+        "`.with_small_icon(",
+        "`.with_accent_color(",
+        "`.with_sub_text(",
+        "`.with_samsung_now_bar(",
+        "`.with_placement(Placement::Foreground)`",
+        "`end(id, EndPolicy::after(at))`",
         "LiveUpdateEvents.opened(this, intent)",
         "LiveUpdateForeground.attach(this, ",
         "`state_changes()`",
         "`next_check()`",
-        "`start_at: Some(time)`",
+        "`.with_start_at(time)`",
         "io.github.eedaegon.liveupdate.LiveUpdateStartReceiver",
         "`NextCheck::Soon`",
         "`AndroidPresentation::new(style)`",
         "androidx.wear:wear-ongoing",
         "`capabilities()?.presentation.wear_ongoing_activity`",
-        "`wear_ongoing_activity: false`",
+        "`.with_wear_ongoing_activity(false)`",
         "`StartRequest::new(",
         "`Snapshot::new(",
         "`EventKind::Unknown`",
         "a `_` arm",
         "| Later | Up to 0.6.0 |",
         "| `MetricStyle` | API 37 |",
-        "`styled_by_progress: false`",
+        "`.with_styled_by_progress(false)`",
         "without `samsung_now_bar`",
         "the first metric",
         "the icon on the watch face",

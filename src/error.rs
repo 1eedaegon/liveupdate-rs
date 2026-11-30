@@ -28,11 +28,17 @@ pub enum ErrorCode {
 /// A stable error code with a sanitized human-readable message. It is written with these two
 /// members; what a later adapter adds to them is not read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Error {
     /// Machine-readable failure category.
     pub code: ErrorCode,
     /// Sanitized message that never repeats notification content.
     pub message: String,
+}
+
+setters! { Error =>
+    with_code(code: ErrorCode),
+    with_message(message: String),
 }
 
 impl Error {

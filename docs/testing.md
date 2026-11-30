@@ -122,7 +122,9 @@ allowed, the application's process ended, and on Android 8.x every background pr
 answers any caller while it is installed: uninstall it afterwards.
 
 - With `LIVEUPDATE_VERSION` the crate comes from crates.io and the AAR from the GitHub release, whose
-  sha256 is checked; without it, from this checkout.
+  sha256 is checked; without it, from this checkout. The application's Rust code builds its values with
+  the `with_` setters of 1.0.0, so a version before 1.0.0 is built from a checkout of its own tag, whose
+  application builds them with the struct update syntax.
 - The application (`tests/android/consumer`) adds the AAR as a file with the Kotlin standard library, and
   with `WEAR=1` the library of a watch's Ongoing Activity. It is built with R8 and resource shrinking,
   and its Rust code keeps one client, as the README asks. Its icon is named only in Rust and kept by

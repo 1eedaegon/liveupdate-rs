@@ -14,20 +14,15 @@ use serde_json::{Value, json};
 const SERVICE: &str = "dev.fremen.app.FremenService";
 
 fn record(target: Option<ActionTarget>) -> NotificationAction {
-    NotificationAction {
-        target,
-        ..NotificationAction::new("record", "Record")
-    }
+    let mut action = NotificationAction::new("record", "Record");
+    action.target = target;
+    action
 }
 
 fn presented(revision: u64, actions: Vec<NotificationAction>) -> Snapshot {
-    Snapshot {
-        presentation: Some(AndroidPresentation {
-            actions,
-            ..AndroidPresentation::new(PresentationStyle::Standard)
-        }),
-        ..Snapshot::new(revision, "Fremen", "Listening")
-    }
+    Snapshot::new(revision, "Fremen", "Listening").with_presentation(
+        AndroidPresentation::new(PresentationStyle::Standard).with_actions(actions),
+    )
 }
 
 fn start(revision_actions: Vec<NotificationAction>) -> StartRequest {
@@ -40,23 +35,16 @@ fn start(revision_actions: Vec<NotificationAction>) -> StartRequest {
 }
 
 fn targeted(kind: TargetKind) -> ActionTarget {
-    ActionTarget {
-        action: Some("dev.fremen.app.RECORD".into()),
-        ..ActionTarget::new(kind, SERVICE)
-    }
+    ActionTarget::new(kind, SERVICE).with_action("dev.fremen.app.RECORD")
 }
 
 // LU-TARGET-1
 #[test]
 fn a_target_has_a_stable_shape_and_is_left_out_when_unset() {
-    assert_eq!(
-        ActionTarget::new(TargetKind::Service, SERVICE),
-        ActionTarget {
-            kind: TargetKind::Service,
-            component: SERVICE.into(),
-            action: None,
-        }
-    );
+    let target = ActionTarget::new(TargetKind::Service, SERVICE);
+    assert_eq!(target.kind, TargetKind::Service);
+    assert_eq!(target.component, SERVICE);
+    assert_eq!(target.action, None);
     assert_eq!(NotificationAction::new("record", "Record").target, None);
     assert_eq!(
         serde_json::to_value(NotificationAction::new("record", "Record")).unwrap(),
@@ -143,10 +131,8 @@ fn a_target_names_a_class_and_an_intent_action_and_is_never_beside_a_link() {
             "{component:?}"
         );
     }
-    let with_action = |action: &str| ActionTarget {
-        action: Some(action.into()),
-        ..ActionTarget::new(TargetKind::Service, SERVICE)
-    };
+    let with_action =
+        |action: &str| ActionTarget::new(TargetKind::Service, SERVICE).with_action(action);
     for action in [
         "dev.fremen.app.RECORD",
         "RECORD",
@@ -164,10 +150,8 @@ fn a_target_names_a_class_and_an_intent_action_and_is_never_beside_a_link() {
     }
 
     // One destination: a target and a link together are refused.
-    let both = NotificationAction {
-        open_url: Some("fremen://session".into()),
-        ..record(Some(ActionTarget::new(TargetKind::Service, SERVICE)))
-    };
+    let both = record(Some(ActionTarget::new(TargetKind::Service, SERVICE)))
+        .with_open_url("fremen://session");
     let request = start(vec![both]);
     assert_eq!(
         request.validate().unwrap_err().code,
@@ -231,14 +215,7 @@ fn an_action_with_a_target_needs_the_adapters_capability() {
 // LU-V2-EVENT-8
 #[test]
 fn a_tap_that_the_application_took_is_a_handled_event() {
-    let handled = ActivityEvent::new(
-        3,
-        "activity-id",
-        1_000,
-        EventKind::Handled {
-            action_id: "record".into(),
-        },
-    );
+    let handled = ActivityEvent::new(3, "activity-id", 1_000, EventKind::handled("record"));
     let written = serde_json::to_value(&handled).unwrap();
     assert_eq!(
         written["kind"],
@@ -251,14 +228,7 @@ fn a_tap_that_the_application_took_is_a_handled_event() {
     handled.validate().unwrap();
 
     for action_id in ["", "-record", "re cord", &"x".repeat(65)] {
-        let wrong = ActivityEvent::new(
-            1,
-            "activity-id",
-            1_000,
-            EventKind::Handled {
-                action_id: action_id.into(),
-            },
-        );
+        let wrong = ActivityEvent::new(1, "activity-id", 1_000, EventKind::handled(action_id));
         assert_eq!(
             wrong.validate().unwrap_err().code,
             ErrorCode::InvalidInput,
@@ -271,20 +241,10 @@ fn a_tap_that_the_application_took_is_a_handled_event() {
 
     // Drained beside the other kinds, in the order they were stored.
     let driver = FakeDriver::default();
-    let batch = EventBatch {
-        events: vec![
-            ActivityEvent::new(
-                1,
-                "activity-id",
-                1,
-                EventKind::Action {
-                    action_id: "track".into(),
-                },
-            ),
-            handled,
-        ],
-        dropped: 0,
-    };
+    let batch = EventBatch::default().with_events(vec![
+        ActivityEvent::new(1, "activity-id", 1, EventKind::action("track")),
+        handled,
+    ]);
     driver.edit(|state| state.events = batch.clone());
     assert_eq!(LiveUpdate::new(driver).events().unwrap(), batch);
 }
