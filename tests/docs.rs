@@ -67,7 +67,7 @@ fn the_primary_example_uses_the_rich_schema() {
         "StartRequest::new(",
         "Snapshot::new(",
         ".with_presentation(",
-        "PresentationStyle::Progress",
+        "PresentationStyle::progress(",
         "ProgressSegment::new(",
         "NotificationAction::new(",
     ] {
@@ -150,10 +150,10 @@ fn the_docs_state_what_an_app_must_know() {
     // Each feature, with the name a caller writes.
     for feature in [
         "`PresentationStyle::Standard`",
-        "`PresentationStyle::BigText(",
-        "`PresentationStyle::Progress(",
-        "`PresentationStyle::Timer(",
-        "`PresentationStyle::Metric(",
+        "`PresentationStyle::big_text(",
+        "`PresentationStyle::progress(",
+        "`PresentationStyle::timer(",
+        "`PresentationStyle::metric(",
         "`.with_short_critical_text(",
         "`.with_large_icon(",
         "`NotificationAction::new(",
@@ -167,7 +167,7 @@ fn the_docs_state_what_an_app_must_know() {
         "`.with_sub_text(",
         "`.with_samsung_now_bar(",
         "`.with_placement(Placement::Foreground)`",
-        "`end(id, EndPolicy::After { at })`",
+        "`end(id, EndPolicy::after(at))`",
         "LiveUpdateEvents.opened(this, intent)",
         "LiveUpdateForeground.attach(this, ",
         "`state_changes()`",

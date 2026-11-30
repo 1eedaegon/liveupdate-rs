@@ -16,7 +16,7 @@ const RECORDER: &str = "recorder";
 fn record_button(recording: bool) -> NotificationAction {
     NotificationAction::new("record", if recording { "Stop" } else { "Record" }).with_target(
         ActionTarget::new(TargetKind::ForegroundService, "com.example.RecorderService")
-            .with_action("com.example.RECORD".to_owned()),
+            .with_action("com.example.RECORD"),
     )
 }
 
@@ -28,7 +28,7 @@ fn recorder(revision: u64, recording: bool) -> Snapshot {
     )
     .with_presentation(
         AndroidPresentation::new(PresentationStyle::Standard)
-            .with_short_critical_text(if recording { "REC" } else { "LISTEN" }.to_owned())
+            .with_short_critical_text(if recording { "REC" } else { "LISTEN" })
             .with_actions(vec![record_button(recording)]),
     )
 }
