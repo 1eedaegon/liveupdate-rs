@@ -310,28 +310,18 @@ mod scenarios {
     }
 
     fn request(key: &str, revision: u64, progress: f64) -> StartRequest {
-        StartRequest {
-            placement: liveupdate::Placement::Tagged,
-            start_at: None,
-            activity_key: key.into(),
-            schema_version: 1,
-            template: Template::Progress,
-            fallback: Fallback::Notification,
-            visibility: Visibility::Private,
-            snapshot: snapshot(revision, progress),
-        }
+        StartRequest::new(
+            key,
+            Fallback::Notification,
+            Visibility::Private,
+            snapshot(revision, progress),
+        )
+        .with_schema_version(1)
+        .with_template(Template::Progress)
     }
 
     fn snapshot(revision: u64, progress: f64) -> Snapshot {
-        Snapshot {
-            revision,
-            title: "Mochi's snack delivery".into(),
-            status: "Native Rust".into(),
-            progress: Some(progress),
-            timer: None,
-            stale_at: None,
-            presentation: None,
-        }
+        Snapshot::new(revision, "Mochi's snack delivery", "Native Rust").with_progress(progress)
     }
 }
 

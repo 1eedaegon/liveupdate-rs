@@ -128,26 +128,18 @@ fn ride(revision: u64, progress: u32, carried: bool) -> Snapshot {
         progress,
         vec![ProgressSegment::new(100)],
     ));
-    Snapshot {
-        presentation: Some(AndroidPresentation {
-            small_icon: Some(icon.clone()),
-            large_icon: Some(icon),
-            short_critical_text: Some(format!("{progress}%")),
-            actions: vec![
-                NotificationAction {
-                    open_url: Some("liveupdate-consumer://order/42".into()),
-                    ..NotificationAction::new("track", "Track")
-                },
-                NotificationAction {
-                    authentication_required: true,
-                    ..NotificationAction::new("pay", "Pay")
-                },
-            ],
-            wear_ongoing_activity: carried,
-            ..AndroidPresentation::new(style)
-        }),
-        ..Snapshot::new(revision, "Consumer ride", format!("{progress} of 100"))
-    }
+    Snapshot::new(revision, "Consumer ride", format!("{progress} of 100")).with_presentation(
+        AndroidPresentation::new(style)
+            .with_small_icon(icon.clone())
+            .with_large_icon(icon)
+            .with_short_critical_text(format!("{progress}%"))
+            .with_actions(vec![
+                NotificationAction::new("track", "Track")
+                    .with_open_url("liveupdate-consumer://order/42".to_owned()),
+                NotificationAction::new("pay", "Pay").with_authentication_required(true),
+            ])
+            .with_wear_ongoing_activity(carried),
+    )
 }
 
 /// The ride, mirrored to a paired watch; an alerting revision vibrates the watch.
@@ -238,15 +230,13 @@ fn run(scenario: &str, input: &str) -> Result<Value> {
         }
         "schedule" => {
             let delay = input["delayMs"].as_u64().unwrap_or(20_000);
-            let request = StartRequest {
-                start_at: Some(now() + delay),
-                ..StartRequest::new(
-                    LATER,
-                    Fallback::Notification,
-                    Visibility::Public,
-                    ride(0, 10, true),
-                )
-            };
+            let request = StartRequest::new(
+                LATER,
+                Fallback::Notification,
+                Visibility::Public,
+                ride(0, 10, true),
+            )
+            .with_start_at(now() + delay);
             Ok(brief(&client.start(request)?))
         }
         "list" => Ok(json!(client.list()?.iter().map(brief).collect::<Vec<_>>())),
@@ -326,45 +316,37 @@ mod recorder {
     const SERVICE: &str = "io.github.eedaegon.liveupdate.consumer.RecorderService";
 
     pub(super) fn request(revision: u64, recording: bool) -> StartRequest {
-        StartRequest {
-            placement: Placement::Foreground,
-            ..StartRequest::new(
-                KEY,
-                Fallback::Notification,
-                Visibility::Public,
-                snapshot(revision, recording),
-            )
-        }
+        StartRequest::new(
+            KEY,
+            Fallback::Notification,
+            Visibility::Public,
+            snapshot(revision, recording),
+        )
+        .with_placement(Placement::Foreground)
     }
 
     fn snapshot(revision: u64, recording: bool) -> Snapshot {
-        let target = |action: &str| ActionTarget {
-            action: Some(format!("io.github.eedaegon.liveupdate.consumer.{action}")),
-            ..ActionTarget::new(TargetKind::ForegroundService, SERVICE)
+        let target = |action: &str| {
+            ActionTarget::new(TargetKind::ForegroundService, SERVICE)
+                .with_action(format!("io.github.eedaegon.liveupdate.consumer.{action}"))
         };
-        let record = NotificationAction {
-            target: Some(target("RECORD")),
-            ..NotificationAction::new("record", if recording { "Stop" } else { "Record" })
-        };
+        let record = NotificationAction::new("record", if recording { "Stop" } else { "Record" })
+            .with_target(target("RECORD"));
         // A button that asks for the unlock: below Android 12 the service hears it withheld while locked.
-        let discard = NotificationAction {
-            target: Some(target("DISCARD")),
-            authentication_required: true,
-            ..NotificationAction::new("discard", "Discard")
-        };
-        Snapshot {
-            presentation: Some(AndroidPresentation {
-                small_icon: Some(IconSource::Resource(ICON.into())),
-                short_critical_text: Some(if recording { "REC" } else { "LISTEN" }.into()),
-                actions: vec![record, discard],
-                ..AndroidPresentation::new(PresentationStyle::Standard)
-            }),
-            ..Snapshot::new(
-                revision,
-                "Consumer recorder",
-                if recording { "Recording" } else { "Listening" },
-            )
-        }
+        let discard = NotificationAction::new("discard", "Discard")
+            .with_target(target("DISCARD"))
+            .with_authentication_required(true);
+        Snapshot::new(
+            revision,
+            "Consumer recorder",
+            if recording { "Recording" } else { "Listening" },
+        )
+        .with_presentation(
+            AndroidPresentation::new(PresentationStyle::Standard)
+                .with_small_icon(IconSource::Resource(ICON.into()))
+                .with_short_critical_text(if recording { "REC" } else { "LISTEN" }.to_owned())
+                .with_actions(vec![record, discard]),
+        )
     }
 
     pub(super) fn run(

@@ -3,8 +3,8 @@
 use liveupdate::{
     ActivityEvent, ActivityState, AndroidPresentation, Bridge, Capabilities, Driver, DriverRecord,
     EndPolicy, Error, ErrorCode, EventBatch, EventKind, Fallback, JsonDriver, LiveUpdate, Metric,
-    MetricStyle, MetricValue, Observation, PresentationCapabilities, PresentationStyle,
-    PromotionState, Snapshot, StartRequest, Template, Visibility,
+    MetricStyle, MetricValue, Observation, PresentationStyle, PromotionState, Snapshot,
+    StartRequest, Template, Visibility,
 };
 use serde_json::{Value, json};
 use std::{
@@ -47,51 +47,37 @@ fn success(data: Value) -> Value {
 }
 
 fn record() -> DriverRecord {
-    DriverRecord {
-        reported_state: None,
-        dismiss_at: None,
-        id: "activity-id".into(),
-        origin: StartRequest {
-            placement: liveupdate::Placement::Tagged,
-            start_at: None,
-            activity_key: "delivery:1".into(),
-            schema_version: 1,
-            template: Template::Progress,
-            fallback: Fallback::Notification,
-            visibility: Visibility::Private,
-            snapshot: snapshot(),
-        },
-        snapshot: snapshot(),
-        state: ActivityState::Active,
-        promotion_requested: true,
-        promotion_state: PromotionState::Promoted,
-        awaiting_observation: false,
-        post_failed: false,
-    }
+    DriverRecord::new(
+        "activity-id",
+        StartRequest::new(
+            "delivery:1",
+            Fallback::Notification,
+            Visibility::Private,
+            snapshot(),
+        )
+        .with_schema_version(1)
+        .with_template(Template::Progress),
+        ActivityState::Active,
+        true,
+        PromotionState::Promoted,
+    )
+    .with_snapshot(snapshot())
 }
 
 fn snapshot() -> Snapshot {
-    Snapshot {
-        revision: 0,
-        title: "Delivery".into(),
-        status: "Preparing".into(),
-        progress: Some(0.25),
-        timer: None,
-        stale_at: None,
-        presentation: None,
-    }
+    Snapshot::new(0, "Delivery", "Preparing").with_progress(0.25)
 }
 
 // LU-BRIDGE-1
 #[test]
 fn every_driver_operation_uses_a_bounded_stable_command() {
-    let observed = Observation {
-        id: "activity-id".into(),
-        snapshot: snapshot(),
-        state: ActivityState::Active,
-        promotion_requested: true,
-        promotion_state: PromotionState::Promoted,
-    };
+    let observed = Observation::new(
+        "activity-id",
+        snapshot(),
+        ActivityState::Active,
+        true,
+        PromotionState::Promoted,
+    );
     let bridge = FakeBridge::returning([
         success(json!({
             "supported": true,
@@ -117,12 +103,10 @@ fn every_driver_operation_uses_a_bounded_stable_command() {
 
     assert_eq!(
         driver.capabilities().unwrap(),
-        Capabilities {
-            supported: true,
-            notifications_enabled: true,
-            promotion_enabled: true,
-            presentation: PresentationCapabilities::default(),
-        }
+        Capabilities::default()
+            .with_supported(true)
+            .with_notifications_enabled(true)
+            .with_promotion_enabled(true)
     );
     assert_eq!(driver.read().unwrap(), vec![record()]);
     driver.write(&[record()]).unwrap();
@@ -131,15 +115,12 @@ fn every_driver_operation_uses_a_bounded_stable_command() {
     driver.cancel("activity-id").unwrap();
     assert_eq!(
         driver.drain_events().unwrap(),
-        EventBatch {
-            events: vec![ActivityEvent {
-                sequence: 1,
-                activity_id: "activity-id".into(),
-                occurred_at: 1_000,
-                kind: EventKind::Dismissed,
-            }],
-            dropped: 0,
-        }
+        EventBatch::default().with_events(vec![ActivityEvent::new(
+            1,
+            "activity-id",
+            1_000,
+            EventKind::Dismissed
+        )])
     );
 
     assert_eq!(
@@ -390,29 +371,21 @@ fn a_post_the_adapter_refuses_over_the_bridge_holds_neither_the_key_nor_the_revi
 }
 
 fn time_metrics(started_at: u64, ends_at: u64) -> StartRequest {
-    let metric = |label: &str, value| Metric {
-        label: label.into(),
-        value,
-        semantic_style: None,
-    };
-    let style = PresentationStyle::Metric(MetricStyle {
-        metrics: vec![
-            metric("Elapsed", MetricValue::Stopwatch { started_at }),
-            metric("Left", MetricValue::Countdown { ends_at }),
-        ],
-        critical_metric: None,
-    });
+    let metric = |label: &str, value| Metric::new(label, value);
+    let style = PresentationStyle::Metric(MetricStyle::new(vec![
+        metric("Elapsed", MetricValue::Stopwatch { started_at }),
+        metric("Left", MetricValue::Countdown { ends_at }),
+    ]));
     let origin = record().origin;
-    StartRequest {
-        schema_version: 2,
-        template: Template::Metric,
-        snapshot: Snapshot {
-            progress: None,
-            presentation: Some(AndroidPresentation::new(style)),
-            ..origin.snapshot.clone()
-        },
-        ..origin
-    }
+    let snapshot = origin
+        .snapshot
+        .clone()
+        .with_progress(None)
+        .with_presentation(AndroidPresentation::new(style));
+    origin
+        .with_schema_version(2)
+        .with_template(Template::Metric)
+        .with_snapshot(snapshot)
 }
 
 /// The values of the two metrics of `snapshot`, as the JSON has them.

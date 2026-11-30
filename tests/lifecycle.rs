@@ -5,7 +5,7 @@ mod common;
 use common::{FakeDriver, assert_code, request, snapshot, timer_snapshot};
 use liveupdate::{
     ActivityState, EndPolicy, ErrorCode, Fallback, LiveUpdate, MAX_TIMESTAMP, PromotionState,
-    Snapshot, Template, Timer, Visibility,
+    Template, Timer, Visibility,
 };
 use std::{
     panic::{AssertUnwindSafe, catch_unwind},
@@ -216,15 +216,10 @@ fn revisions_reject_stale_conflicting_and_template_changing_updates() {
     assert_code(
         client.update(
             &first.id,
-            Snapshot {
-                revision: 3,
-                progress: None,
-                timer: Some(Timer {
-                    started_at: 1,
-                    ends_at: 2,
-                }),
-                ..snapshot(3)
-            },
+            snapshot(3)
+                .with_revision(3)
+                .with_progress(None)
+                .with_timer(Timer::new(1, 2)),
         ),
         ErrorCode::InvalidInput,
     );

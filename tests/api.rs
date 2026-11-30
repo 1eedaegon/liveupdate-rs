@@ -624,119 +624,101 @@ fn every_member_of_what_a_driver_answers_has_a_setter() {
 // LU-COMPAT-5
 #[test]
 fn a_constructor_takes_what_is_required_and_sets_nothing_else() {
+    let timer = Timer::new(1, 2);
+    assert_eq!((timer.started_at, timer.ends_at), (1, 2));
+
+    let snapshot = Snapshot::new(3, "Title", "Status");
+    assert_eq!(snapshot.revision, 3);
+    assert_eq!(snapshot.title, "Title");
+    assert_eq!(snapshot.status, "Status");
+    assert_eq!(snapshot.progress, None);
+    assert_eq!(snapshot.timer, None);
+    assert_eq!(snapshot.stale_at, None);
+    assert_eq!(snapshot.presentation, None);
+
+    let big_text = BigTextStyle::new("Text");
+    assert_eq!(big_text.text, "Text");
+    assert_eq!(big_text.summary, None);
+
+    let segment = ProgressSegment::new(4);
+    assert_eq!(segment.length, 4);
     assert_eq!(
-        Timer::new(1, 2),
-        Timer {
-            started_at: 1,
-            ends_at: 2
-        }
+        (segment.id, segment.color, segment.semantic_style),
+        (None, None, None)
     );
+    let point = ProgressPoint::new(5);
+    assert_eq!(point.position, 5);
     assert_eq!(
-        Snapshot::new(3, "Title", "Status"),
-        Snapshot {
-            revision: 3,
-            title: "Title".into(),
-            status: "Status".into(),
-            progress: None,
-            timer: None,
-            stale_at: None,
-            presentation: None,
-        }
+        (point.id, point.color, point.semantic_style),
+        (None, None, None)
     );
+
+    let progress = ProgressStyle::new(6, vec![ProgressSegment::new(7)]);
+    assert_eq!(progress.progress, 6);
+    assert!(!progress.indeterminate);
+    assert!(progress.styled_by_progress);
+    assert_eq!(progress.segments, [ProgressSegment::new(7)]);
+    assert!(progress.points.is_empty());
     assert_eq!(
-        BigTextStyle::new("Text"),
-        BigTextStyle {
-            text: "Text".into(),
-            summary: None
-        }
+        (
+            progress.start_icon,
+            progress.end_icon,
+            progress.tracker_icon
+        ),
+        (None, None, None)
     );
-    assert_eq!(
-        ProgressSegment::new(4),
-        ProgressSegment {
-            length: 4,
-            id: None,
-            color: None,
-            semantic_style: None
-        }
-    );
-    assert_eq!(
-        ProgressPoint::new(5),
-        ProgressPoint {
-            position: 5,
-            id: None,
-            color: None,
-            semantic_style: None
-        }
-    );
-    assert_eq!(
-        ProgressStyle::new(6, vec![ProgressSegment::new(7)]),
-        ProgressStyle {
-            progress: 6,
-            indeterminate: false,
-            styled_by_progress: true,
-            segments: vec![ProgressSegment::new(7)],
-            points: Vec::new(),
-            start_icon: None,
-            end_icon: None,
-            tracker_icon: None,
-        }
-    );
+
     for counts_down in [false, true] {
-        assert_eq!(
-            TimerStyle::new(Timer::new(1, 2), counts_down),
-            TimerStyle {
-                timer: Timer::new(1, 2),
-                counts_down
-            }
-        );
+        let style = TimerStyle::new(Timer::new(1, 2), counts_down);
+        assert_eq!(style.timer, Timer::new(1, 2));
+        assert_eq!(style.counts_down, counts_down);
     }
+
     let value = MetricValue::Text("42".into());
+    let metric = Metric::new("Label", value.clone());
+    assert_eq!(metric.label, "Label");
+    assert_eq!(metric.value, value);
+    assert_eq!(metric.semantic_style, None);
+    let metrics = MetricStyle::new(vec![metric.clone()]);
+    assert_eq!(metrics.metrics, [metric]);
+    assert_eq!(metrics.critical_metric, None);
+
+    let target = ActionTarget::new(TargetKind::Broadcast, "a.B");
+    assert_eq!(target.kind, TargetKind::Broadcast);
+    assert_eq!(target.component, "a.B");
+    assert_eq!(target.action, None);
+
+    let public_version = PublicVersion::new("Title", "Status");
+    assert_eq!(public_version.title, "Title");
+    assert_eq!(public_version.status, "Status");
+
+    let now_bar = SamsungNowBar::default();
+    assert_eq!((now_bar.primary, now_bar.secondary), (None, None));
+
+    let capabilities = Capabilities::default();
+    assert!(!capabilities.supported);
+    assert!(!capabilities.notifications_enabled);
+    assert!(!capabilities.promotion_enabled);
     assert_eq!(
-        Metric::new("Label", value.clone()),
-        Metric {
-            label: "Label".into(),
-            value: value.clone(),
-            semantic_style: None
-        }
+        capabilities.presentation,
+        PresentationCapabilities::default()
     );
-    assert_eq!(
-        MetricStyle::new(vec![Metric::new("Label", value.clone())]),
-        MetricStyle {
-            metrics: vec![Metric::new("Label", value)],
-            critical_metric: None
-        }
+    let flags = serde_json::to_value(PresentationCapabilities::default()).unwrap();
+    assert!(
+        flags
+            .as_object()
+            .unwrap()
+            .values()
+            .all(|flag| *flag == json!(false))
     );
-    assert_eq!(
-        ActionTarget::new(TargetKind::Broadcast, "a.B"),
-        ActionTarget {
-            kind: TargetKind::Broadcast,
-            component: "a.B".into(),
-            action: None
-        }
-    );
-    assert_eq!(
-        PublicVersion::new("Title", "Status"),
-        PublicVersion {
-            title: "Title".into(),
-            status: "Status".into()
-        }
-    );
-    assert_eq!(
-        SamsungNowBar::default(),
-        SamsungNowBar {
-            primary: None,
-            secondary: None
-        }
-    );
-    assert_eq!(
-        Capabilities::default(),
-        Capabilities {
-            supported: false,
-            notifications_enabled: false,
-            promotion_enabled: false,
-            presentation: PresentationCapabilities::default(),
-        }
-    );
+
+    let error = Error::new(ErrorCode::Conflict, "Message");
+    assert_eq!(error.code, ErrorCode::Conflict);
+    assert_eq!(error.message, "Message");
+
+    let batch = EventBatch::default();
+    assert!(batch.events.is_empty());
+    assert_eq!(batch.dropped, 0);
 }
 
 // LU-V2-PROGRESS-3
@@ -758,10 +740,7 @@ fn a_progress_style_from_its_constructor_is_styled_by_its_progress() {
 
     // The member's JSON is what it was: left out when false, and false when left out, so a request and
     // a receipt of an earlier version read as before.
-    let plain = ProgressStyle {
-        styled_by_progress: false,
-        ..style
-    };
+    let plain = style.with_styled_by_progress(false);
     let written = serde_json::to_value(&plain).unwrap();
     assert_eq!(
         written,
@@ -777,38 +756,28 @@ fn a_progress_style_from_its_constructor_is_styled_by_its_progress() {
 #[test]
 fn what_a_driver_answers_has_constructors_too() {
     let snapshot = Snapshot::new(8, "Title", "Status");
-    assert_eq!(
-        Observation::new(
-            "activity-id",
-            snapshot.clone(),
-            ActivityState::Stale,
-            true,
-            PromotionState::Promoted
-        ),
-        Observation {
-            id: "activity-id".into(),
-            snapshot,
-            state: ActivityState::Stale,
-            promotion_requested: true,
-            promotion_state: PromotionState::Promoted,
-        }
+    let observation = Observation::new(
+        "activity-id",
+        snapshot.clone(),
+        ActivityState::Stale,
+        true,
+        PromotionState::Promoted,
     );
-    assert_eq!(
-        StartReport::new("activity-id", StartOutcome::Gone),
-        StartReport {
-            id: "activity-id".into(),
-            outcome: StartOutcome::Gone
-        }
-    );
-    assert_eq!(
-        ActivityEvent::new(9, "activity-id", 10, EventKind::Dismissed),
-        ActivityEvent {
-            sequence: 9,
-            activity_id: "activity-id".into(),
-            occurred_at: 10,
-            kind: EventKind::Dismissed,
-        }
-    );
+    assert_eq!(observation.id, "activity-id");
+    assert_eq!(observation.snapshot, snapshot);
+    assert_eq!(observation.state, ActivityState::Stale);
+    assert!(observation.promotion_requested);
+    assert_eq!(observation.promotion_state, PromotionState::Promoted);
+
+    let report = StartReport::new("activity-id", StartOutcome::Gone);
+    assert_eq!(report.id, "activity-id");
+    assert_eq!(report.outcome, StartOutcome::Gone);
+
+    let event = ActivityEvent::new(9, "activity-id", 10, EventKind::Dismissed);
+    assert_eq!(event.sequence, 9);
+    assert_eq!(event.activity_id, "activity-id");
+    assert_eq!(event.occurred_at, 10);
+    assert_eq!(event.kind, EventKind::Dismissed);
 
     // A stored receipt takes its snapshot from its origin, and waits for nothing.
     let origin = StartRequest::new(
@@ -878,17 +847,11 @@ fn what_a_driver_answers_has_constructors_too() {
 fn a_start_request_takes_its_schema_version_and_its_template_from_its_snapshot() {
     let legacy = [
         (
-            Snapshot {
-                progress: Some(0.5),
-                ..Snapshot::new(0, "Title", "Status")
-            },
+            Snapshot::new(0, "Title", "Status").with_progress(0.5),
             Template::Progress,
         ),
         (
-            Snapshot {
-                timer: Some(Timer::new(1, 2)),
-                ..Snapshot::new(0, "Title", "Status")
-            },
+            Snapshot::new(0, "Title", "Status").with_timer(Timer::new(1, 2)),
             Template::Timer,
         ),
     ];
@@ -899,19 +862,14 @@ fn a_start_request_takes_its_schema_version_and_its_template_from_its_snapshot()
             Visibility::Private,
             snapshot.clone(),
         );
-        assert_eq!(
-            request,
-            StartRequest {
-                activity_key: "delivery:1".into(),
-                schema_version: 1,
-                template,
-                fallback: Fallback::Notification,
-                visibility: Visibility::Private,
-                snapshot,
-                placement: Placement::Tagged,
-                start_at: None,
-            }
-        );
+        assert_eq!(request.activity_key, "delivery:1");
+        assert_eq!(request.schema_version, 1);
+        assert_eq!(request.template, template);
+        assert_eq!(request.fallback, Fallback::Notification);
+        assert_eq!(request.visibility, Visibility::Private);
+        assert_eq!(request.snapshot, snapshot);
+        assert_eq!(request.placement, Placement::Tagged);
+        assert_eq!(request.start_at, None);
         request.validate().unwrap();
     }
 
@@ -938,10 +896,8 @@ fn a_start_request_takes_its_schema_version_and_its_template_from_its_snapshot()
         ),
     ];
     for (style, template) in styles {
-        let snapshot = Snapshot {
-            presentation: Some(AndroidPresentation::new(style)),
-            ..Snapshot::new(0, "Title", "Status")
-        };
+        let snapshot =
+            Snapshot::new(0, "Title", "Status").with_presentation(AndroidPresentation::new(style));
         let request = StartRequest::new("delivery:1", Fallback::None, Visibility::Secret, snapshot);
         assert_eq!(request.schema_version, 2);
         assert_eq!(request.template, template);
@@ -952,11 +908,9 @@ fn a_start_request_takes_its_schema_version_and_its_template_from_its_snapshot()
 
     // A snapshot that shows nothing, or two things, is no request, whatever the constructor made of it.
     let empty = Snapshot::new(0, "Title", "Status");
-    let both = Snapshot {
-        progress: Some(0.5),
-        presentation: Some(AndroidPresentation::new(PresentationStyle::Standard)),
-        ..Snapshot::new(0, "Title", "Status")
-    };
+    let both = Snapshot::new(0, "Title", "Status")
+        .with_progress(0.5)
+        .with_presentation(AndroidPresentation::new(PresentationStyle::Standard));
     for snapshot in [empty, both] {
         let request = StartRequest::new(
             "delivery:1",
@@ -978,17 +932,14 @@ fn what_the_constructors_build_is_written_as_the_smallest_json() {
         "delivery:1",
         Fallback::Notification,
         Visibility::Private,
-        Snapshot {
-            presentation: Some(AndroidPresentation {
-                samsung_now_bar: Some(SamsungNowBar::default()),
-                public_version: Some(PublicVersion::new("Delivery", "On its way")),
-                ..AndroidPresentation::new(PresentationStyle::Progress(ProgressStyle {
-                    points: vec![ProgressPoint::new(1)],
-                    ..ProgressStyle::new(1, vec![ProgressSegment::new(2)])
-                }))
-            }),
-            ..Snapshot::new(0, "Title", "Status")
-        },
+        Snapshot::new(0, "Title", "Status").with_presentation(
+            AndroidPresentation::new(PresentationStyle::Progress(
+                ProgressStyle::new(1, vec![ProgressSegment::new(2)])
+                    .with_points(vec![ProgressPoint::new(1)]),
+            ))
+            .with_samsung_now_bar(SamsungNowBar::default())
+            .with_public_version(PublicVersion::new("Delivery", "On its way")),
+        ),
     );
     assert_eq!(
         serde_json::to_value(&request).unwrap(),

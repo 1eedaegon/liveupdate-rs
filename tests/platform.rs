@@ -12,13 +12,9 @@ use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 
 fn kept_local(local_only: bool) -> Snapshot {
-    Snapshot {
-        presentation: Some(AndroidPresentation {
-            local_only,
-            ..AndroidPresentation::new(PresentationStyle::Standard)
-        }),
-        ..Snapshot::new(0, "Ride", "On the way")
-    }
+    Snapshot::new(0, "Ride", "On the way").with_presentation(
+        AndroidPresentation::new(PresentationStyle::Standard).with_local_only(local_only),
+    )
 }
 
 // LU-PLAT-1
@@ -59,25 +55,13 @@ fn an_activity_kept_off_the_watch_needs_the_adapters_capability() {
         ))
         .unwrap();
     assert_code(
-        client.update(
-            &plain.id,
-            Snapshot {
-                revision: 1,
-                ..kept_local(true)
-            },
-        ),
+        client.update(&plain.id, kept_local(true).with_revision(1)),
         ErrorCode::UnsupportedFeature,
     );
 
     driver.edit(|state| state.capabilities.presentation.local_only = true);
     let updated = client
-        .update(
-            &plain.id,
-            Snapshot {
-                revision: 1,
-                ..kept_local(true)
-            },
-        )
+        .update(&plain.id, kept_local(true).with_revision(1))
         .unwrap();
     assert_eq!(updated.snapshot.revision, 1);
 }

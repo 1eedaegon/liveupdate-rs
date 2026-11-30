@@ -7,27 +7,24 @@ use common::{FakeDriver, assert_code, request, snapshot};
 use liveupdate::{
     ActivityRecord, ActivityState, AndroidPresentation, Bridge, Driver, DriverRecord, EndPolicy,
     ErrorCode, Fallback, JsonDriver, LiveUpdate, MAX_TIMESTAMP, NextCheck, Observation, Placement,
-    PresentationCapabilities, PresentationStyle, PromotionState, Snapshot, StartOutcome,
-    StartReport, StartRequest, Template, Visibility,
+    PresentationCapabilities, PresentationStyle, PromotionState, StartOutcome, StartReport,
+    StartRequest, Template, Visibility,
 };
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 
 fn scheduled(key: &str, at: u64) -> StartRequest {
-    StartRequest {
-        activity_key: key.into(),
-        schema_version: 2,
-        template: Template::Standard,
-        fallback: Fallback::Notification,
-        visibility: Visibility::Private,
-        snapshot: Snapshot {
-            progress: None,
-            presentation: Some(AndroidPresentation::new(PresentationStyle::Standard)),
-            ..snapshot(0)
-        },
-        placement: Placement::Tagged,
-        start_at: Some(at),
-    }
+    StartRequest::new(
+        key,
+        Fallback::Notification,
+        Visibility::Private,
+        snapshot(0)
+            .with_progress(None)
+            .with_presentation(AndroidPresentation::new(PresentationStyle::Standard)),
+    )
+    .with_schema_version(2)
+    .with_template(Template::Standard)
+    .with_start_at(at)
 }
 
 /// A driver whose adapter offers a scheduled start.
@@ -44,20 +41,20 @@ fn offering() -> FakeDriver {
 fn begin(driver: &FakeDriver, id: &str) {
     driver.edit(|state| {
         let record = state.records.iter().find(|record| record.id == id).unwrap();
-        let observation = Observation {
-            id: id.into(),
-            snapshot: record.snapshot.clone(),
-            state: ActivityState::Active,
-            promotion_requested: false,
-            promotion_state: PromotionState::NotApplicable,
-        };
+        let observation = Observation::new(
+            id,
+            record.snapshot.clone(),
+            ActivityState::Active,
+            false,
+            PromotionState::NotApplicable,
+        );
         state.observed.insert(id.into(), observation);
     });
 }
 
 fn report(driver: &FakeDriver, id: &str, outcome: StartOutcome) {
     let id = id.to_owned();
-    driver.edit(|state| state.starts = vec![StartReport { id, outcome }]);
+    driver.edit(|state| state.starts = vec![StartReport::new(id, outcome)]);
 }
 
 fn stored(driver: &FakeDriver, id: &str) -> DriverRecord {
@@ -83,10 +80,7 @@ fn a_start_time_is_part_of_a_schema_two_tagged_start_and_left_out_when_unset() {
         serde_json::from_value::<StartRequest>(json).unwrap(),
         request
     );
-    let unset = StartRequest {
-        start_at: None,
-        ..request.clone()
-    };
+    let unset = request.clone().with_start_at(None);
     let json = serde_json::to_value(&unset).unwrap();
     assert!(json.get("startAt").is_none());
     assert_eq!(serde_json::from_value::<StartRequest>(json).unwrap(), unset);
@@ -102,25 +96,15 @@ fn a_start_time_is_part_of_a_schema_two_tagged_start_and_left_out_when_unset() {
         serde_json::to_value(client.start(common::request("delivery:1")).unwrap()).unwrap();
     assert!(at_once.get("startAt").is_none());
 
-    StartRequest {
-        start_at: Some(MAX_TIMESTAMP),
-        ..request.clone()
-    }
-    .validate()
-    .unwrap();
+    request
+        .clone()
+        .with_start_at(MAX_TIMESTAMP)
+        .validate()
+        .unwrap();
     for refused in [
-        StartRequest {
-            start_at: Some(MAX_TIMESTAMP + 1),
-            ..request.clone()
-        },
-        StartRequest {
-            placement: Placement::Foreground,
-            ..request.clone()
-        },
-        StartRequest {
-            start_at: Some(5_000),
-            ..common::request("ride:1")
-        },
+        request.clone().with_start_at(MAX_TIMESTAMP + 1),
+        request.clone().with_placement(Placement::Foreground),
+        common::request("ride:1").with_start_at(5_000),
     ] {
         assert_code(refused.validate(), ErrorCode::InvalidInput);
     }
@@ -317,10 +301,7 @@ fn a_scheduled_activity_waits_begins_or_is_dismissed_by_what_the_adapter_reports
     // A report for an activity that is not scheduled changes nothing.
     driver.edit(|state| {
         state.starts = [&gone.id, &begun.id]
-            .map(|id| StartReport {
-                id: id.clone(),
-                outcome: StartOutcome::Gone,
-            })
+            .map(|id| StartReport::new(id.clone(), StartOutcome::Gone))
             .into();
     });
     let listed = client.list().unwrap();
@@ -353,10 +334,7 @@ fn a_scheduled_activity_waits_begins_or_is_dismissed_by_what_the_adapter_reports
         driver.edit(|state| {
             state.starts = ids
                 .iter()
-                .map(|id| StartReport {
-                    id: (*id).into(),
-                    outcome: StartOutcome::Posted,
-                })
+                .map(|id| StartReport::new(*id, StartOutcome::Posted))
                 .collect();
         });
         assert_code(client.list(), ErrorCode::NativeError);
@@ -380,10 +358,7 @@ fn a_scheduled_activity_refuses_an_update_and_its_end_leaves_nothing() {
     let driver = offering();
     let client = LiveUpdate::new(driver.clone());
     let record = client.start(scheduled("ride:1", 5_000)).unwrap();
-    let newer = Snapshot {
-        revision: 1,
-        ..record.snapshot.clone()
-    };
+    let newer = record.snapshot.clone().with_revision(1);
 
     assert_code(client.update(&record.id, newer), ErrorCode::Conflict);
     assert_eq!(stored(&driver, &record.id).snapshot.revision, 0);
@@ -432,13 +407,7 @@ fn scheduled_is_answered_once_and_the_next_check_names_the_start_time() {
     client.start(scheduled("ride:2", 4_000)).unwrap();
     client.state_changes().unwrap();
     assert_eq!(client.next_check().unwrap(), NextCheck::At(4_000));
-    let stale = StartRequest {
-        snapshot: Snapshot {
-            stale_at: Some(2_000),
-            ..snapshot(0)
-        },
-        ..request("delivery:1")
-    };
+    let stale = request("delivery:1").with_snapshot(snapshot(0).with_stale_at(2_000));
     client.start(stale).unwrap();
     client.state_changes().unwrap();
     assert_eq!(client.next_check().unwrap(), NextCheck::At(2_000));

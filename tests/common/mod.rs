@@ -68,12 +68,9 @@ impl Default for FakeDriver {
     fn default() -> Self {
         Self {
             state: Arc::new(Mutex::new(FakeState {
-                capabilities: Capabilities {
-                    supported: true,
-                    notifications_enabled: true,
-                    promotion_enabled: false,
-                    presentation: Default::default(),
-                },
+                capabilities: Capabilities::default()
+                    .with_supported(true)
+                    .with_notifications_enabled(true),
                 records: Vec::new(),
                 observed: BTreeMap::new(),
                 finals: BTreeMap::new(),
@@ -188,13 +185,13 @@ impl Driver for FakeDriver {
             };
             state.observed.insert(
                 record.id.clone(),
-                Observation {
-                    id: record.id.clone(),
-                    snapshot: record.snapshot.clone(),
-                    state: ActivityState::Active,
-                    promotion_requested: record.promotion_requested,
+                Observation::new(
+                    record.id.clone(),
+                    record.snapshot.clone(),
+                    ActivityState::Active,
+                    record.promotion_requested,
                     promotion_state,
-                },
+                ),
             );
         }
         Ok(())
@@ -275,39 +272,24 @@ impl FakeDriver {
 }
 
 pub fn snapshot(revision: u64) -> Snapshot {
-    Snapshot {
-        revision,
-        title: "Delivery".into(),
-        status: "Preparing".into(),
-        progress: Some(0.0),
-        timer: None,
-        stale_at: None,
-        presentation: None,
-    }
+    Snapshot::new(revision, "Delivery", "Preparing").with_progress(0.0)
 }
 
 pub fn timer_snapshot(revision: u64) -> Snapshot {
-    Snapshot {
-        progress: None,
-        timer: Some(Timer {
-            started_at: 1_000,
-            ends_at: 2_000,
-        }),
-        ..snapshot(revision)
-    }
+    snapshot(revision)
+        .with_progress(None)
+        .with_timer(Timer::new(1_000, 2_000))
 }
 
 pub fn request(key: &str) -> StartRequest {
-    StartRequest {
-        start_at: None,
-        placement: liveupdate::Placement::Tagged,
-        activity_key: key.into(),
-        schema_version: 1,
-        template: Template::Progress,
-        fallback: Fallback::Notification,
-        visibility: Visibility::Private,
-        snapshot: snapshot(0),
-    }
+    StartRequest::new(
+        key,
+        Fallback::Notification,
+        Visibility::Private,
+        snapshot(0),
+    )
+    .with_schema_version(1)
+    .with_template(Template::Progress)
 }
 
 pub fn assert_code<T: std::fmt::Debug>(result: liveupdate::Result<T>, code: ErrorCode) {

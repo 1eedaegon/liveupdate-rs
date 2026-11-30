@@ -5,7 +5,7 @@ mod common;
 use common::{FakeDriver, assert_code, request, snapshot};
 use liveupdate::{
     ActivityRecord, ActivityState, EndPolicy, ErrorCode, LiveUpdate, NextCheck, Observation,
-    PromotionState, Snapshot, StartRequest,
+    PromotionState, StartRequest,
 };
 use serde_json::json;
 
@@ -17,13 +17,7 @@ fn answered(changes: &[ActivityRecord]) -> Vec<(&str, ActivityState)> {
 }
 
 fn with_stale_time(key: &str, stale_at: u64) -> StartRequest {
-    StartRequest {
-        snapshot: Snapshot {
-            stale_at: Some(stale_at),
-            ..snapshot(0)
-        },
-        ..request(key)
-    }
+    request(key).with_snapshot(snapshot(0).with_stale_at(stale_at))
 }
 
 /// Android reports the notification as stale, as the adapter does once its stale time has passed.
@@ -42,13 +36,13 @@ fn list_late(driver: &FakeDriver, id: &str) {
             .clone();
         state.observed.insert(
             id.into(),
-            Observation {
-                id: id.into(),
-                snapshot: record.snapshot,
-                state: ActivityState::Active,
-                promotion_requested: false,
-                promotion_state: PromotionState::NotApplicable,
-            },
+            Observation::new(
+                id,
+                record.snapshot,
+                ActivityState::Active,
+                false,
+                PromotionState::NotApplicable,
+            ),
         );
     });
 }

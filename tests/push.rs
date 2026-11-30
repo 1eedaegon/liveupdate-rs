@@ -128,10 +128,8 @@ fn the_server_builds_only_what_the_lifecycle_would_take_and_what_fcm_carries() {
         let style = PresentationStyle::BigText(BigTextStyle::new("a".repeat(length)));
         Payload::update(
             "ride:1",
-            Snapshot {
-                presentation: Some(AndroidPresentation::new(style)),
-                ..Snapshot::new(1, "Ride", "On the way")
-            },
+            Snapshot::new(1, "Ride", "On the way")
+                .with_presentation(AndroidPresentation::new(style)),
         )
     };
     let bytes = |data: &BTreeMap<String, String>| -> usize {
