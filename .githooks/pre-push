@@ -1,13 +1,21 @@
 #!/bin/sh
-# Refuses a push whose Rust code is not formatted, as CI would. Run `cargo fmt` and commit, then push again.
+# Refuses a push whose Rust code is not formatted, as CI would. It checks the commit that is pushed, not the
+# working tree, which may hold a fix that is not committed. Run `cargo fmt` and commit, then push again.
 set -eu
 
 root=$(git rev-parse --show-toplevel)
-cd "$root"
+tree=$(mktemp -d)
+trap 'rm -rf "$tree"' EXIT
 
-for manifest in Cargo.toml android/native-test/Cargo.toml tests/android/consumer/rust/Cargo.toml; do
-  if ! cargo fmt --manifest-path "$manifest" --all -- --check >/dev/null 2>&1; then
-    echo "pre-push: $manifest is not formatted: run cargo fmt --manifest-path $manifest and commit" >&2
-    exit 1
-  fi
+# Git passes `<local ref> <local sha> <remote ref> <remote sha>` lines; a deletion pushes no commit.
+while read -r _ sha _ _; do
+  case $sha in *[!0]*) ;; *) continue ;; esac
+  rm -rf "$tree"/*
+  git -C "$root" archive "$sha" | tar -x -C "$tree"
+  for manifest in Cargo.toml android/native-test/Cargo.toml tests/android/consumer/rust/Cargo.toml; do
+    if ! cargo fmt --manifest-path "$tree/$manifest" --all -- --check >/dev/null 2>&1; then
+      echo "pre-push: $manifest is not formatted in $sha: run cargo fmt --manifest-path $manifest and commit" >&2
+      exit 1
+    fi
+  done
 done
