@@ -710,8 +710,9 @@ beside the activity, the mirror, which is not ongoing, so the bridge takes it:
   Android drops an application's updates above about five a second.
 - The activity's own notification is local-only meanwhile, so a watch that bridges Live Updates shows
   one card.
-- The last content of an end is the mirror's too, and goes at the same time. An update without the
-  member removes the mirror.
+- An end removes the mirror. The last content is the activity's own alone, no longer local-only, so a
+  watch whose bridge takes it shows one card: Galaxy Wearable sent a local-only last content to a Galaxy
+  Watch4 beside the mirror's, two items in one card. An update without the member removes the mirror too.
 - A person who dismisses the mirror has said no, on the watch or the phone. "Clear all" in the phone's
   silent section counts too. The activity is not mirrored again, and its own notification is no longer
   local-only.
@@ -781,7 +782,8 @@ Android system notification / promoted ongoing UI
 Rust writes the receipt before posting. If the process or framework call fails, the next identical
 operation retries safely. A post that the adapter refuses as invalid, such as a URL no activity
 opens or an icon the app does not have, leaves no receipt: correct the request and send it again. `list` reconciles receipts with Android's active notifications, so a
-notification removed by the user becomes `Dismissed`. At most 32 active records and 128 terminal
+notification removed by the user becomes `Dismissed`: a swipe, or "Clear all", which on a Galaxy S23
+(One UI 8) also removed a promoted, ongoing activity. At most 32 active records and 128 terminal
 tombstones are retained, the oldest tombstone going first. A start or an update stores them in at most
 1,000,000 bytes: older tombstones go for the room it needs, sooner than the 128th when the content is
 large, and it fails with `SYSTEM_LIMIT` when the live activities alone leave none. Malformed or

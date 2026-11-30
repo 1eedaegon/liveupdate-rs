@@ -12,10 +12,13 @@ The check is the same for a start, an update and a scheduled start.
 
 ## The adapter, at each post of an activity
 
-1. The activity's own notification is built as before. With `watchMirror` it is also local-only.
+1. The activity's own notification is built as before. With `watchMirror` it is also local-only, until its
+   last content.
 2. Then the mirror, under the tag `liveupdate-rs-watch:` + id and the notification id 1:
-   - **Removed** when the post removes the last content, when the presentation has no `watchMirror`,
-     when the adapter does not offer it, or when the person dismissed it.
+   - **Removed at the end**, before the last content is posted or removed. The last content is the
+     activity's own alone and not local-only, which any bridge takes, Galaxy Wearable's too.
+   - **Removed** when the presentation has no `watchMirror`, when the adapter does not offer it, or when
+     the person dismissed it.
    - **Posted** otherwise.
 3. A cancel of the activity cancels its mirror and forgets its dismissal.
 
@@ -26,7 +29,7 @@ icons, color, actions and content intent. It differs from the activity's notific
 
 - It is not ongoing, carries no request for promotion and no Ongoing Activity, and is not local-only.
 - It has no record extra: the bridge carries the extras to the watch.
-- Its delete intent is the mirror's (`liveupdate://mirror/<id>`), and none for the last content.
+- Its delete intent is the mirror's (`liveupdate://mirror/<id>`).
 - It is in the group `liveupdate-rs-watch:<id>`, so that Android does not bundle it with the activity.
   The group has a summary under the tag `liveupdate-rs-watch-group:<id>`, on the mirror's channel,
   local-only and alerting by its children. The adapter posts it before the mirror when Android does not
@@ -45,7 +48,6 @@ icons, color, actions and content intent. It differs from the activity's notific
   was a group child with `GROUP_ALERT_SUMMARY` (what `NotificationCompat.setSilent` does) was quiet on the
   phone, and the bridge muted it on the watch as well: `suppressAlertingDueToGrouping-suppressed`, `alert
   set to 0`. A mirror that is quiet on the phone is quiet on the watch.
-- The last content keeps the activity's time to go (`setTimeoutAfter`), so both go together.
 
 ## The person's no
 
