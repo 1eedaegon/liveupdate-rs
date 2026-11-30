@@ -66,6 +66,10 @@ starts("android", *sources, "android/src/main/java/io/github/eedaegon/liveupdate
 starts("rust", *sources, "tests/lifecycle.rs", "tests/common/mod.rs", "tests/docs.rs", "tests/android_env.sh",
        "scripts/check-android-env.sh", ".github/workflows/ci.yml", "android/native-test/src/lib.rs",
        "android/native-test/Cargo.toml", "examples/delivery.rs", ".cargo/mutants.toml")
+# The consumer application's library, which the Rust job formats as the git hooks do.
+starts("rust", "tests/android/consumer/rust/src/lib.rs", "tests/android/consumer/rust/Cargo.toml")
+if "cargo fmt --manifest-path tests/android/consumer/rust/Cargo.toml -- --check" not in text:
+    fail("the Rust job does not check the consumer application's format")
 starts("android", "examples/delivery.rs")
 starts("spec", "examples/delivery.rs")
 starts("spec", "src/client.rs", "docs/spec.md", "docs/testing.md", "tools/spec-coverage.sh", "README.md",
@@ -73,7 +77,8 @@ starts("spec", "src/client.rs", "docs/spec.md", "docs/testing.md", "tools/spec-c
        "android/src/androidTest/java/io/github/eedaegon/liveupdate/NativeRustInstrumentationTest.kt")
 for area in ("rust", "android"):
     skips(area, "README.md", "CHANGELOG.md", "docs/spec.md", "docs/design/architecture.md", "tools/spec-coverage.sh",
-          "LICENSE-MIT", ".github/FUNDING.yml")
+          "LICENSE-MIT", ".github/FUNDING.yml", "CONTRIBUTING.md", "SECURITY.md", ".github/dependabot.yml",
+          ".github/ISSUE_TEMPLATE/bug_report.yml", ".githooks/pre-commit")
 skips("rust", "android/src/main/AndroidManifest.xml", "tests/android/run.sh")
 skips("android", "tests/lifecycle.rs", "tests/docs.rs", "scripts/check-android-env.sh")
 

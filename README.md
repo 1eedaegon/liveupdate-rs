@@ -855,7 +855,8 @@ sh tools/spec-coverage.sh
 `tests/android/consumer.sh` builds an application as a host does, from a published version or from this
 checkout, with R8 and resource shrinking, and runs it on one device.
 [docs/testing.md](docs/testing.md) describes the emulator suite with Kotlin and Rust coverage and the
-CI jobs; [CHANGELOG.md](CHANGELOG.md) lists the changes of each version.
+CI jobs; [CHANGELOG.md](CHANGELOG.md) lists the changes of each version. [CONTRIBUTING.md](CONTRIBUTING.md)
+says how a change is made, and the shell turns on the git hooks that format a commit.
 
 ## License
 

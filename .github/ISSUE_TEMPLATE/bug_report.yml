@@ -1,0 +1,39 @@
+name: Bug report
+description: Something that the crate or the AAR does wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The crate's and the AAR's version.
+      placeholder: liveupdate 0.12.2, AAR 0.12.2
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: The model, the Android version and the maker's skin, or the emulator's image. A watch too, if one is involved.
+      placeholder: Galaxy S23, Android 16, One UI 8.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The smallest request or code that shows it.
+      render: rust
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The error, and `adb logcat` or `adb shell dumpsys notification` lines around it.
+      render: text

@@ -36,7 +36,7 @@ self-contained.
 4. Instrumentation tests inspect built notifications for every style/API branch, unique immutable
    actions, safe icon resolution, event draining, dismissal, vendor opt-in, and cleanup.
 5. Native Rust instrumentation crosses JNI with non-ASCII text and a complete v2 presentation.
-6. The S23 runner targets `R3CW30M9QSJ`, polls observable conditions instead of sleeping, captures
+6. The S23 runner targets the S23 by its serial, polls observable conditions instead of sleeping, captures
    instrumentation XML/logcat/dumpsys/screenshots, and removes only test-owned notifications/files.
 
 Tests are written and observed failing before implementation. Coverage and mutation/spec mapping

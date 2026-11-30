@@ -182,7 +182,9 @@ fn payload(input: &Value) -> Result<Value> {
             ));
         }
     };
-    Ok(Value::String(payload.to_data()?.remove(DATA_KEY).unwrap_or_default()))
+    Ok(Value::String(
+        payload.to_data()?.remove(DATA_KEY).unwrap_or_default(),
+    ))
 }
 
 fn brief(record: &ActivityRecord) -> Value {

@@ -60,6 +60,11 @@
               unset android_ndk
             fi
 
+            # The repository's hooks format a commit and check a push, as CI does; a path set otherwise is kept.
+            if [ -d .githooks ] && [ -z "$(git config --local core.hooksPath 2>/dev/null)" ]; then
+              git config --local core.hooksPath .githooks
+            fi
+
             echo "liveupdate-rs dev shell: $(rustc --version) · $(cargo ndk --version)"
             echo "Run: ./scripts/check-android-env.sh"
           '';
