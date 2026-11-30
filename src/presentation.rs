@@ -81,6 +81,7 @@ impl IconSource {
 /// One action button delivered back as an [`crate::ActivityEvent`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct NotificationAction {
     /// Stable caller-owned action identifier.
     pub id: String,
@@ -159,6 +160,7 @@ pub enum TargetKind {
 /// any Java package; with an intent action, when one component tells its targets apart.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ActionTarget {
     /// The kind of component.
     pub kind: TargetKind,
@@ -218,6 +220,7 @@ fn valid_intent_action(value: &str) -> bool {
 /// Optional BigTextStyle details.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct BigTextStyle {
     /// Expanded notification text.
     pub text: String,
@@ -254,6 +257,7 @@ impl BigTextStyle {
 /// A colored part of a rich progress track.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ProgressSegment {
     /// Positive relative length.
     pub length: u32,
@@ -291,6 +295,7 @@ impl ProgressSegment {
 /// A colored marker on a rich progress track.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ProgressPoint {
     /// Positive position in segment units.
     pub position: u32,
@@ -328,6 +333,7 @@ impl ProgressPoint {
 /// Android's rich progress system style.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct ProgressStyle {
     /// Current progress in the same units as the segments.
     pub progress: u32,
@@ -443,6 +449,7 @@ impl ProgressStyle {
 /// Chronometer details for a timer presentation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct TimerStyle {
     /// Timer interval.
     pub timer: Timer,
@@ -535,6 +542,7 @@ impl MetricValue {
 /// One labeled metric.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Metric {
     /// Short metric label.
     pub label: String,
@@ -574,6 +582,7 @@ impl Metric {
 /// Android's API 37 metric system style.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct MetricStyle {
     /// One to three metrics.
     pub metrics: Vec<Metric>,
@@ -658,6 +667,7 @@ impl PresentationStyle {
 /// Explicit Samsung Now Bar text mapping. `SamsungNowBar::default()` takes the title and the status.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct SamsungNowBar {
     /// Optional first line; title is used when absent.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -686,6 +696,7 @@ impl SamsungNowBar {
 /// What a secure lock screen shows instead of a private activity's content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct PublicVersion {
     /// Title, limited to 120 Unicode scalar values.
     pub title: String,
@@ -721,6 +732,7 @@ impl PublicVersion {
 /// Resolved Android presentation attached to a schema-v2 snapshot.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
 pub struct AndroidPresentation {
     /// System style and its typed data.
     pub style: PresentationStyle,

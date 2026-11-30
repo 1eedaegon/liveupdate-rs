@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 /// Notification and promoted-ongoing support observed on the device.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct Capabilities {
     /// Whether the Android version can present the requested Live Update shape.
     pub supported: bool,
@@ -39,6 +40,7 @@ impl Capabilities {
 /// Fine-grained Android system-presentation support. A member that a reply leaves out is false.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+#[non_exhaustive]
 pub struct PresentationCapabilities {
     /// Standard notification style.
     pub standard: bool,

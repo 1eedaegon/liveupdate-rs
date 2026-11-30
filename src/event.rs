@@ -54,6 +54,7 @@ pub enum EventKind {
 /// does not know is not read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct ActivityEvent {
     /// Monotonic adapter-owned sequence.
     pub sequence: u64,
@@ -126,6 +127,7 @@ impl ActivityEvent {
 /// Events returned and atomically removed by one drain.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct EventBatch {
     /// Oldest-to-newest events.
     pub events: Vec<ActivityEvent>,

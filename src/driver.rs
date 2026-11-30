@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 /// authorization to operate on an activity that Rust did not load from storage.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct DriverRecord {
     /// Opaque activity handle.
     pub id: String,
@@ -105,6 +106,7 @@ impl DriverRecord {
 /// What the adapter did with a scheduled activity whose time has come.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct StartReport {
     /// Opaque activity handle of the stored receipt.
     pub id: String,
@@ -142,6 +144,7 @@ pub enum StartOutcome {
 /// State read from an Android notification currently owned by the driver.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct Observation {
     /// Opaque activity handle embedded in the notification.
     pub id: String,

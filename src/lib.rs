@@ -13,7 +13,7 @@
 //! A later minor version may add members to the structs and variants to the enums. Neither breaks
 //! code that builds its values on the constructors ([`StartRequest::new`], [`Snapshot::new`],
 //! [`AndroidPresentation::new`] and those of the styles) and the `with_*` setters, and matches the
-//! enums with a `_` arm.
+//! enums with a `_` arm: the structs and the enums are `#[non_exhaustive]`.
 //!
 //! ```compile_fail
 //! use liveupdate::Backend;
