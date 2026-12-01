@@ -33,7 +33,7 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
   sh tests/ci/cache.sh files >"$work/files"
 )
 exec python3 -I - "$root" "$workflow" "$work" <<'PYTHON'
-import pathlib, re, sys
+import pathlib, re, sys, tomllib
 
 root, workflow, work = map(pathlib.Path, sys.argv[1:])
 text = workflow.read_text()
@@ -270,19 +270,29 @@ for path in (root / ".github/workflows").glob("*.yml"):
 audit_path = root / ".github/workflows/audit.yml"
 audit = audit_path.read_text() if audit_path.exists() else ""
 for required in ("  pull_request:\n", "  push:\n    branches: [main]\n", "  schedule:\n    - cron: ",
-                 "  workflow_dispatch:\n", "permissions:\n  contents: read\n",
-                 "cargo deny --locked check advisories sources\n",
-                 "cargo deny --manifest-path android/native-test/Cargo.toml --locked check advisories sources\n",
-                 "uses: actions/dependency-review-action@", "    if: github.event_name == 'pull_request'\n",
-                 "fail-on-severity: low\n"):
+                 "  workflow_dispatch:\n", "permissions:\n  contents: read\n"):
     if required not in audit:
         fail(f"audit.yml does not have {required!r}")
+# Steps, not comments, and each against deny.toml by name: cargo-deny looks for its config in the
+# directory it runs in, and without one it only warns of a yanked crate or another source.
+for manifest in ("", " --manifest-path android/native-test/Cargo.toml"):
+    command = f"      - run: cargo deny{manifest} --locked check --config deny.toml advisories sources\n"
+    if command not in audit:
+        fail(f"audit.yml does not run {command.strip()!r}")
+review = audit[audit.index("\n  review:\n"):] if "\n  review:\n" in audit else ""
+for required in ("    if: github.event_name == 'pull_request'\n",
+                 "      - uses: actions/dependency-review-action@", "          fail-on-severity: low\n"):
+    if required not in review:
+        fail(f"audit.yml's review job does not have {required!r}")
 if re.search(r":\s*write\b", audit):
     fail("audit.yml may write")
-for section in ("[advisories]", 'yanked = "deny"', "[sources]", 'unknown-registry = "deny"',
-                'unknown-git = "deny"'):
-    if section not in ((root / "deny.toml").read_text() if (root / "deny.toml").exists() else ""):
-        fail(f"deny.toml does not have {section!r}")
+deny_path = root / "deny.toml"
+deny = tomllib.loads(deny_path.read_text()) if deny_path.exists() else {}
+advisories, sources = deny.get("advisories", {}), deny.get("sources", {})
+if [advisories.get(key) for key in ("yanked", "unmaintained", "unsound")] != ["deny", "all", "all"]:
+    fail(f"deny.toml's advisories are {advisories}")
+if [sources.get(key) for key in ("unknown-registry", "unknown-git")] != ["deny", "deny"]:
+    fail(f"deny.toml's sources are {sources}")
 
 if failures:
     print("\n".join("FAIL " + failure for failure in failures))
