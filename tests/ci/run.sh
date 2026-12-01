@@ -12,7 +12,9 @@
 #   - no workflow runs on pull_request_target, only the release workflows may write contents, and every
 #     action is pinned to a commit SHA;
 #   - auto-release.yml runs only after trusted main CI or by hand, keeps major manual, verifies the main
-#     tip, and after GITHUB_TOKEN writes dispatches CI, waits for that run, tags and dispatches publish.
+#     tip, and after GITHUB_TOKEN writes dispatches CI, waits for that run, tags and dispatches publish;
+#   - audit.yml checks both lock files against RustSec (deny.toml) on every pull request, push to main and
+#     day, reviews what a pull request adds, and writes nothing.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 workflow=${1:-$root/.github/workflows/ci.yml}
@@ -262,6 +264,25 @@ for path in (root / ".github/workflows").glob("*.yml"):
     for action in re.findall(r"uses: ([^\s#]+)", path.read_text()):
         if not re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", action):
             fail(f"{path.name} uses {action}, which is not pinned to a commit")
+
+# The dependency audit: on every pull request, every push to main, every day and by hand; read-only; both
+# lock files; and on a pull request the review of what it adds.
+audit_path = root / ".github/workflows/audit.yml"
+audit = audit_path.read_text() if audit_path.exists() else ""
+for required in ("  pull_request:\n", "  push:\n    branches: [main]\n", "  schedule:\n    - cron: ",
+                 "  workflow_dispatch:\n", "permissions:\n  contents: read\n",
+                 "cargo deny --locked check advisories sources\n",
+                 "cargo deny --manifest-path android/native-test/Cargo.toml --locked check advisories sources\n",
+                 "uses: actions/dependency-review-action@", "    if: github.event_name == 'pull_request'\n",
+                 "fail-on-severity: low\n"):
+    if required not in audit:
+        fail(f"audit.yml does not have {required!r}")
+if re.search(r":\s*write\b", audit):
+    fail("audit.yml may write")
+for section in ("[advisories]", 'yanked = "deny"', "[sources]", 'unknown-registry = "deny"',
+                'unknown-git = "deny"'):
+    if section not in ((root / "deny.toml").read_text() if (root / "deny.toml").exists() else ""):
+        fail(f"deny.toml does not have {section!r}")
 
 if failures:
     print("\n".join("FAIL " + failure for failure in failures))
