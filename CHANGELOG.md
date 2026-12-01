@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.3 - 2026-12-01
+
+- test: avd.sh's start is checked against an emulator that boots, one that never does, and an adb that never answers (`7f854f2`)
+- test: avd.sh bounds each adb call and its boot wait by the clock, so an adb that never answers fails the start in time (`bd41d37`)
+- test: avd.sh bounds every adb call, tries each setting three times and says which it could not set (`7c9dde4`)
+- test: a watch run grants the application's notifications again when Galaxy Wearable blocked them after the install (`65d0756`)
+- docs: on a Galaxy Watch, the phone's Galaxy Wearable decides a watch app's notifications (`f77df41`)
+
 ## 1.0.2 - 2026-12-01
 
 - docs: the dependency audit PRD checks the crates against RustSec every day and what a pull request adds (`ddf7c51`)
