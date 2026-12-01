@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.4 - 2026-12-01
+
+- docs: Galaxy Wearable holds a quiet update only while the phone is in use, and the watch's card shows it (`9fc24ae`)
+
 ## 1.0.3 - 2026-12-01
 
 - test: avd.sh's start is checked against an emulator that boots, one that never does, and an adb that never answers (`7f854f2`)
