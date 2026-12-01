@@ -44,6 +44,10 @@ now, and it calls no part of the standard library newer than 2.2. The README's
 - The unit tests, lint, the coverage report, the AAR build; the instrumentation tests on the
   emulator in CI; the test application built from this checkout and run on the S23.
 
+The test application builds as a host on the plugin 9.5 does, and that plugin adds the standard
+library of its own Kotlin, 2.4.21, above the README's 2.2.10. It runs the AAR on 2.4.21, then; that the
+AAR asks for no more than 2.2 is the metadata test's and the API version's to show.
+
 ## Out of scope
 
 `targetSdk` 37 for the test package and the test application: a change of the platform's rules,
