@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.0.1 - 2026-12-01
+
+- chore(deps): bump uuid (`60e16f8`)
+- ci: bump the actions group with 2 updates (`8ab66aa`)
+- ci: the setup-java pin's comment names the tag it points to, v6.3.0 (`55f98b6`)
+- docs: the Android toolchain PRD raises the plugin, Kotlin, Gradle and the NDK without asking more of a host (`2ef412b`)
+- test: the AAR's classes carry Kotlin metadata 2.2, and the README's standard library is of that API version (`e16c074`)
+- build: the Android Gradle plugin 9.5.3, Kotlin 2.4.21 at language version 2.2, Gradle 9.9.3 and NDK 30.0.16248370 (`1aa06fb`)
+- test: the environment check's test runs on its fixture alone, not on a runner's own NDK (`9bb1c29`)
+- docs: the toolchain PRD says which standard library the test application runs the AAR on (`dbad192`)
+
 ## 1.0.0 - 2026-11-30
 
 - docs: every public struct may gain a member, and has a setter for each (`388cfe2`)
