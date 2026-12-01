@@ -37,6 +37,7 @@
       {
         devShells.default = pkgs.mkShell {
           packages = [ gradle ] ++ (with pkgs; [
+            cargo-deny
             cargo-llvm-cov
             cargo-mutants
             cargo-ndk

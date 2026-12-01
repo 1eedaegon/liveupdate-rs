@@ -1,0 +1,44 @@
+name: Dependency audit
+
+# Advisories of the dependencies in use (deny.toml), and of what a pull request adds. An advisory is
+# published without a change here, so main is checked every day too. tests/ci/run.sh checks this file.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  advisories:
+    name: RustSec advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny@0.22.2
+          fallback: none
+      # The crate's lock file, and the instrumentation library's, which builds the crate for the emulator.
+      - run: cargo deny --locked check advisories sources
+      - run: cargo deny --manifest-path android/native-test/Cargo.toml --locked check advisories sources
+
+  review:
+    name: What a pull request adds
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Any severity, in every ecosystem that GitHub's dependency graph reads.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low

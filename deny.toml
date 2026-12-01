@@ -1,0 +1,15 @@
+# `cargo deny check advisories sources` (.github/workflows/audit.yml): every RustSec advisory of a crate in
+# the lock file fails, a vulnerability, an unmaintained or an unsound crate, and so does a yanked version
+# or a crate from anywhere but crates.io. An advisory that does not reach this crate is ignored here, by
+# its ID and with the reason.
+
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+ignore = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
