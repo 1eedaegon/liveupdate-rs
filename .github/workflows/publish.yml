@@ -102,7 +102,7 @@ jobs:
       - run: test -f "$ANDROID_SDK_ROOT/platforms/android-$ANDROID_API/android.jar"
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          gradle-version: "8.14.4"
+          gradle-version: "9.9.3"
           cache-disabled: true
       - run: gradle :android:assembleRelease --no-daemon
       - run: sh tests/android/aar.sh

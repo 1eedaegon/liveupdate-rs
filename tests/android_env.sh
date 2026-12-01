@@ -31,12 +31,12 @@ prepare_fixture() {
         "$TEST_ROOT/bin" \
         "$TEST_ROOT/jdk/bin" \
         "$TEST_ROOT/sdk/platforms/android-37.0" \
-        "$TEST_ROOT/sdk/ndk/27.3.13750724" \
+        "$TEST_ROOT/sdk/ndk/30.0.16248370" \
         "$TEST_ROOT/rust/lib/rustlib/aarch64-linux-android/lib" \
         "$TEST_ROOT/rust/lib/rustlib/x86_64-linux-android/lib"
 
-    printf '%s\n' 'Pkg.Revision = 27.3.13750724' \
-        >"$TEST_ROOT/sdk/ndk/27.3.13750724/source.properties"
+    printf '%s\n' 'Pkg.Revision = 30.0.16248370' \
+        >"$TEST_ROOT/sdk/ndk/30.0.16248370/source.properties"
 
     write_fake_command cargo 'printf "%s\n" "cargo 1.96.0"'
     write_fake_command cargo-ndk 'printf "%s\n" "cargo-ndk 4.1.2"'
@@ -70,7 +70,7 @@ test_valid_environment() {
     output="$(run_check)"
 
     assert_contains "$output" 'Android SDK: ok (API 37.0)'
-    assert_contains "$output" 'Android NDK: ok (27.3.13750724)'
+    assert_contains "$output" 'Android NDK: ok (30.0.16248370)'
     assert_contains "$output" 'Java: ok (21)'
     assert_contains "$output" 'Rust: ok (1.96.0)'
     assert_contains "$output" 'Rust targets: ok (aarch64-linux-android, x86_64-linux-android)'

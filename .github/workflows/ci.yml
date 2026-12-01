@@ -27,13 +27,13 @@ concurrency:
 env:
   # The Rust of every job but the MSRV check; part of the emulator suite's record.
   TOOLCHAIN: 1.96.0
-  NDK: 27.3.13750724
+  NDK: 30.0.16248370
   CARGO_NDK: 4.1.2
   ANDROID_API: "37.0"
   AVD: liveupdate_api37
   # The JDK and Gradle of the Android jobs; both are part of the emulator suite's record.
   JAVA: "21"
-  GRADLE: 8.14.4
+  GRADLE: 9.9.3
 
 jobs:
   # Which parts the push or pull request changed. A change to docs alone runs the light spec job, and the

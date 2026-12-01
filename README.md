@@ -845,7 +845,7 @@ oversized adapter data fails closed as `NATIVE_ERROR`.
 ## Development
 
 The reproducible shell pins Rust 1.96, JDK 21, Gradle and `cargo-ndk`. The environment check
-requires Android SDK 37 and NDK 27.3.13750724:
+requires Android SDK 37 and NDK 30.0.16248370:
 
 ```sh
 nix develop

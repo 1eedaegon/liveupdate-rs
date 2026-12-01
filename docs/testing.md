@@ -327,7 +327,7 @@ on that device; no emulator below API 36 is part of the suite.
 
 API 36 (Android 16) is checked the same way, by running the adapter as API 36 on that device
 (LU-V2-PROGRESS-2). That shows what the adapter chooses for API 36, not what API 36 has: a method that only
-API 37 has exists on the device either way. Lint does not show it either: with this Android Gradle plugin
+API 37 has exists on the device either way. Lint does not show it either: with the Android Gradle plugin 8.11 and 9.5
 its `NewApi` check does not know the members of API 37, and an unguarded call to one passed `lintDebug`.
 A call above a device's API level is therefore found only by running on that level. On 2026-11-13 the
 instrumentation tests were run by hand on an API 36 emulator (Google APIs image, x86_64):

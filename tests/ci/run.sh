@@ -22,8 +22,8 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 # The record: none without the suite's summary, and one with the inputs and the summary otherwise.
 (
   cd "$root"
-  export RUNNER_TEMP="$work" GITHUB_OUTPUT="$work/output" TOOLCHAIN=1.96.0 NDK=27.3.13750724 CARGO_NDK=4.1.2 \
-    ANDROID_API=37.0 JAVA=21 GRADLE=8.14.4
+  export RUNNER_TEMP="$work" GITHUB_OUTPUT="$work/output" TOOLCHAIN=1.96.0 NDK=30.0.16248370 CARGO_NDK=4.1.2 \
+    ANDROID_API=37.0 JAVA=21 GRADLE=9.9.3
   sh tests/ci/cache.sh keys 2>/dev/null
   sh tests/ci/cache.sh record "$work/missing.txt" >/dev/null
   printf 'tests 31\n' >"$work/summary.txt"
@@ -104,7 +104,7 @@ if not re.fullmatch(r"passed-emulator-[0-9a-f]{40}", outputs.get("emulator", "")
 if outputs.get("recorded") != "true" or "recorded=false" not in (work / "output").read_text():
     fail("cache.sh record must refuse a missing summary and accept a present one")
 record = (work / "passed-emulator" / "passed.txt").read_text()
-for line in ["suite emulator", "rust 1.96.0", "ndk 27.3.13750724", "java 21 temurin", "gradle 8.14.4",
+for line in ["suite emulator", "rust 1.96.0", "ndk 30.0.16248370", "java 21 temurin", "gradle 9.9.3",
              "android 37.0 google_apis", "tests 31"]:
     if line not in record:
         fail(f"the record lacks {line!r}")
