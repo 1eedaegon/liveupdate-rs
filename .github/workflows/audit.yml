@@ -30,8 +30,8 @@ jobs:
           tool: cargo-deny@0.22.2
           fallback: none
       # The crate's lock file, and the instrumentation library's, which builds the crate for the emulator.
-      - run: cargo deny --locked check advisories sources
-      - run: cargo deny --manifest-path android/native-test/Cargo.toml --locked check advisories sources
+      - run: cargo deny --locked check --config deny.toml advisories sources
+      - run: cargo deny --manifest-path android/native-test/Cargo.toml --locked check --config deny.toml advisories sources
 
   review:
     name: What a pull request adds

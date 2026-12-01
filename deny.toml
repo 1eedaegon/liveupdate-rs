@@ -8,6 +8,8 @@ all-features = true
 
 [advisories]
 yanked = "deny"
+unmaintained = "all"
+unsound = "all"
 ignore = []
 
 [sources]
