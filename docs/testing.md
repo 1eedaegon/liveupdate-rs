@@ -285,7 +285,7 @@ merges a pull request finds the pull request's pass for the same inputs and skip
 hand can ignore every cache (`fresh`) or rerun the suite (`retest`).
 
 `.github/workflows/audit.yml` checks the crate's lock file and the instrumentation library's against the
-RustSec advisory database with `cargo deny --locked check --config deny.toml advisories sources` ([deny.toml](../deny.toml)): a
+RustSec advisory database with `cargo deny --locked check advisories sources` ([deny.toml](../deny.toml)): a
 vulnerability, an unmaintained or unsound crate, a yanked version, or a crate from anywhere but crates.io
 fails. It runs on every pull request and push to main, every day on main, since an advisory is published
 without a change here, and by hand. On a pull request GitHub's dependency review also fails on a

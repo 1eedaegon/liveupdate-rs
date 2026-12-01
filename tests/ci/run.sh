@@ -273,10 +273,10 @@ for required in ("  pull_request:\n", "  push:\n    branches: [main]\n", "  sche
                  "  workflow_dispatch:\n", "permissions:\n  contents: read\n"):
     if required not in audit:
         fail(f"audit.yml does not have {required!r}")
-# Steps, not comments, and each against deny.toml by name: cargo-deny looks for its config in the
-# directory it runs in, and without one it only warns of a yanked crate or another source.
+# Steps, not comments, run from the repository's root: cargo-deny reads deny.toml from the directory it runs
+# in, for the instrumentation library's manifest too (0.19 and 0.22 take --config in different places).
 for manifest in ("", " --manifest-path android/native-test/Cargo.toml"):
-    command = f"      - run: cargo deny{manifest} --locked check --config deny.toml advisories sources\n"
+    command = f"      - run: cargo deny{manifest} --locked check advisories sources\n"
     if command not in audit:
         fail(f"audit.yml does not run {command.strip()!r}")
 review = audit[audit.index("\n  review:\n"):] if "\n  review:\n" in audit else ""
