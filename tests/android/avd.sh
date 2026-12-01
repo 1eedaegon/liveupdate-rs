@@ -6,7 +6,8 @@
 #                              itself because `android emulator create` takes only a hardware profile and chooses
 #                              the system image on its own.
 #   avd.sh start NAME [PORT]   Boots NAME headless on PORT (5580 by default), waits until Android has booted (at
-#                              most BOOT_TIMEOUT seconds, 900 by default), and prints serial=emulator-PORT.
+#                              most BOOT_TIMEOUT seconds, 900 by default, each adb call at most ADB_TIMEOUT, 10),
+#                              and prints serial=emulator-PORT. tests/android/avd_test.sh checks it.
 #   avd.sh stop SERIAL         Stops the emulator SERIAL, which must be an emulator.
 #   avd.sh delete NAME         Deletes the AVD NAME.
 #
@@ -58,6 +59,12 @@ INI
   echo "created $name: $image"
 }
 
+# adb, for at most ADB_TIMEOUT seconds (10 by default) where `timeout` exists. An emulator that is listed and
+# does not answer keeps `adb shell` waiting with no end: CI's emulator job waited an hour on 2026-12-01.
+bounded() {
+  if command -v timeout >/dev/null 2>&1; then timeout "${ADB_TIMEOUT:-10}" "$adb" "$@"; else "$adb" "$@"; fi
+}
+
 start() {
   name=$1 port=${2:-5580}
   serial=emulator-$port
@@ -67,19 +74,16 @@ start() {
   ANDROID_AVD_HOME=$avd_home nohup "$sdk/emulator/emulator" -avd "$name" -port "$port" -no-window -no-audio \
     -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none >"$log" 2>&1 &
   echo "emulator $name on $serial (log $log)" >&2
-  booted=
-  for _ in $(seq 1 $((${BOOT_TIMEOUT:-900} / 2))); do
-    if [ "$("$adb" -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
-      booted=1
-      break
-    fi
+  # The time is the clock's, not a count of tries: a try takes as long as adb does.
+  deadline=$(($(date +%s) + ${BOOT_TIMEOUT:-900}))
+  until [ "$(bounded -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+    [ "$(date +%s)" -lt "$deadline" ] || { tail -40 "$log" >&2; echo "$serial did not boot" >&2; exit 1; }
     sleep 2
   done
-  [ -n "$booted" ] || { tail -40 "$log" >&2; echo "$serial did not boot" >&2; exit 1; }
   # The package manager answers once the boot is really over.
-  for _ in $(seq 1 60); do "$adb" -s "$serial" shell pm path android >/dev/null 2>&1 && break; sleep 2; done
+  for _ in $(seq 1 60); do bounded -s "$serial" shell pm path android >/dev/null 2>&1 && break; sleep 2; done
   for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
-    "$adb" -s "$serial" shell settings put global "$setting" 0
+    bounded -s "$serial" shell settings put global "$setting" 0
   done
   echo "serial=$serial"
 }
