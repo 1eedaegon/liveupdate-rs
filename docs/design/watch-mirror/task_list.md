@@ -16,8 +16,9 @@
   alerts, and swept with its mirror.
 - [x] On the S23: `MirrorInstrumentationTest` (8 of 8); worn, the alerting revision vibrated the watch once,
   with one card.
-- [ ] A quiet revision on the watch's card: Galaxy Wearable holds it back (`ALERT_MUTE`). A new post would be
-  sent, so a cancel and a post again might carry it; to be measured worn.
+- [x] A quiet revision on the watch's card (2026-12-02): Galaxy Wearable holds it only while the phone is in use
+  (`USING_PHONE`) and sends it when the screen goes off, or at once with the screen off; the card showed
+  it. No cancel and post again is needed.
 - [x] The last content of a mirrored activity on the watch (2026-11-30, wrist detection off): Galaxy Wearable
   sent the activity's own local-only last content beside the mirror's, two items in one card. An end now
   removes the mirror, and the last content is the activity's own, not local-only (LU-MIRROR-5).

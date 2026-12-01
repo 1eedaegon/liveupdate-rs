@@ -39,9 +39,12 @@ On 2026-11-29 the consumer application's mirror was posted on the S23 with the W
   With a summary of its own group, posted before it, the revision vibrated the watch once.
 - The bridge does not honor `FLAG_LOCAL_ONLY`: it sent the local-only summary (`mute:true`). The watch
   showed the summary and the mirror as one card.
-- A quiet update of a mirror already on the watch (importance MIN, no alert) is held back:
-  `pending:ALERT_MUTE`, with or without `FLAG_ONLY_ALERT_ONCE`. It was not sent until the next revision
-  that alerted. A new post at MIN is sent (`mute:true`), and a revision that alerts is sent and vibrates.
+- A quiet update of a mirror already on the watch (importance MIN, no alert) was held:
+  `pending:ALERT_MUTE`, with or without `FLAG_ONLY_ALERT_ONCE`, and a revision that alerts is sent and
+  vibrates. What held it was the phone in use, not the update (2026-12-02): with the S23's screen on and
+  unlocked the bridge keeps what does not alert (`pending maintain why USING_PHONE`) and flushes it when the
+  screen goes off; with the screen off it sent a quiet update to 60% at once (`send:SEND`, `mute:true`), and
+  the watch's card showed 60%.
 
 ## Goal
 

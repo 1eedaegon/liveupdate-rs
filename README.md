@@ -689,9 +689,9 @@ beside the activity, the mirror, which is not ongoing, so the bridge takes it:
 - A revision with `alert: true` alerts through the mirror alone, so the phone and the watch alert once
   each. A phone cannot keep a notification quiet and have the watch vibrate for it: the bridge mutes
   what the phone mutes.
-- An ordinary update changes the phone's mirror without a sound, but Galaxy Wearable holds it back
-  (`ALERT_MUTE`): for a Galaxy Watch4 it did not send a quiet update to 60%, and sent the next revision
-  that alerted. The watch's card gets the start and every revision with `alert: true`.
+- An ordinary update changes the mirror without a sound. While the phone is in use, its screen on and
+  unlocked, Galaxy Wearable holds what does not alert (`USING_PHONE`) and sends it when the screen goes
+  off; with the screen off it sends it at once. A Galaxy Watch4's card showed a quiet update to 60% so.
 - The mirror's group has a summary of its own, local-only, so that Android does not group the mirror
   again and post it a second time, which a watch would vibrate for twice. Galaxy Wearable sends the
   summary too, and the watch shows one card for the two.
