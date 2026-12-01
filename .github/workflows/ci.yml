@@ -261,6 +261,7 @@ jobs:
       - run: cargo ndk -t arm64-v8a -t x86_64 clippy --locked --manifest-path android/native-test/Cargo.toml --features coverage -- -D warnings
       - run: gradle :android:testDebugUnitTest :android:lintDebug :android:assembleRelease --no-daemon
       - run: sh tests/android/aar.sh
+      - run: sh tests/android/avd_test.sh
 
   # Every instrumentation test on an API 37 emulator, with Kotlin and Rust coverage (tests/android/run.sh).
   # It skips a suite that already passed for the same inputs (tests/ci/cache.sh): the record of a pass is

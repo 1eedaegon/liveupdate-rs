@@ -16,6 +16,7 @@ cargo llvm-cov --locked --summary-only --fail-under-lines 80
 cargo +1.90.0 test --locked           # the MSRV, with a Rust 1.90 toolchain
 gradle :android:testDebugUnitTest :android:lintDebug :android:assembleRelease --no-daemon
 sh tests/android/aar.sh               # what the release AAR holds
+sh tests/android/avd_test.sh          # the emulator script ends its boot wait in time
 sh tools/spec-coverage.sh
 sh tests/ci/run.sh                    # CI's change filters, cache keys and record steps
 cargo mutants -j 3                    # every mutant of the host code must fail a test
