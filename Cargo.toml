@@ -1,6 +1,6 @@
 [package]
 name = "liveupdate"
-version = "1.0.1"
+version = "1.0.2"
 description = "Android Live Updates from Rust: promoted ongoing notifications with ProgressStyle, MetricStyle, the status chip, Samsung Now Bar and Wear OS, through a small Kotlin AAR"
 authors = ["1eedaegon"]
 edition = "2024"

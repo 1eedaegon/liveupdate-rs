@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.0.2 - 2026-12-01
+
+- docs: the dependency audit PRD checks the crates against RustSec every day and what a pull request adds (`ddf7c51`)
+- test: the CI checks ask for a daily, read-only audit of both lock files and a review of a pull request's dependencies (`b0646ea`)
+- ci: audit both lock files against RustSec with cargo-deny every day, and review what a pull request adds (`99b8b1c`)
+- docs: CONTRIBUTING, SECURITY and testing name the dependency audit (`42cab41`)
+- test: the audit checks read the steps, the review job and deny.toml's values, not any line that names them (`5d347a3`)
+- ci: each audit step names deny.toml, and unmaintained and unsound crates fail wherever they are in the graph (`665a796`)
+- ci: the audit installs cargo-deny 0.22.1, the latest that the pinned install-action knows (`920c603`)
+- ci: the audit steps leave deny.toml to cargo-deny's default, the root, which 0.19 and 0.22 both read (`61cf25b`)
+
 ## 1.0.1 - 2026-12-01
 
 - chore(deps): bump uuid (`60e16f8`)
