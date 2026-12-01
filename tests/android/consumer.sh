@@ -219,11 +219,17 @@ run() {
   watch=$(device shell pm list features | tr -d '\r' | grep -c "feature:android.hardware.type.watch$" || true)
   echo "device $(property ro.product.model), API $api, $(property ro.product.cpu.abi)$([ "$watch" = 1 ] && echo ", a watch")"
   # Galaxy Wearable decides the notifications of an application installed on a Galaxy Watch: a few seconds after
-  # the install it blocks one that the phone's list does not allow, whatever was granted.
+  # the install it blocks one that the phone's list does not allow, whatever was granted. A grant after that
+  # holds (measured on a Watch4, 2026-12-02), so the run grants again before it gives up.
   if [ "$watch" = 1 ]; then
     sleep 8
-    if device shell dumpsys notification | grep -q "AppSettings: $package (.*) importance=NONE"; then
-      fail "the watch blocks the application's notifications: allow LiveUpdate consumer in Galaxy Wearable's notifications on the phone, then run again"
+    blocked() { device shell dumpsys notification | grep -q "AppSettings: $package (.*) importance=NONE"; }
+    if blocked; then
+      device shell pm grant "$package" android.permission.POST_NOTIFICATIONS
+      device shell cmd appops set "$package" POST_NOTIFICATION allow
+      sleep 8
+      blocked && fail "the watch blocks the application's notifications: allow LiveUpdate consumer in Galaxy Wearable's notifications on the phone, then run again"
+      echo "notifications: blocked by Galaxy Wearable after the install, granted again"
     fi
     # A Galaxy Watch freezes an application seconds after it goes to the background, and a broadcast from adb does
     # not thaw it: the scenario is never answered, and the process killed for it never dies. Off the battery
