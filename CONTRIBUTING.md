@@ -14,7 +14,7 @@ nix develop          # or `direnv allow` once
 ```
 
 Without Nix, install the toolchain that `rust-toolchain.toml` names, JDK 21, Gradle, `cargo-ndk`, Android SDK 37
-and NDK 27.3.13750724, then turn the hooks on once:
+and NDK 30.0.16248370, then turn the hooks on once:
 
 ```sh
 git config core.hooksPath .githooks

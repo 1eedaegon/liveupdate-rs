@@ -27,17 +27,22 @@
             "armv7-linux-androideabi"
           ];
         };
+        # The Android Gradle plugin 9.5 needs Gradle 9.6 or later; this branch of nixpkgs has 9.4.1.
+        gradle = (pkgs.gradle-packages.mkGradle {
+          version = "9.9.3";
+          hash = "sha256-TyE1t0HycqzIjBaKUiAqCmP87uDNYe51PaeWlM0rHks=";
+          defaultJava = pkgs.jdk21;
+        }).wrapped;
       in
       {
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [
+          packages = [ gradle ] ++ (with pkgs; [
             cargo-llvm-cov
             cargo-mutants
             cargo-ndk
-            gradle
             jdk21
             rustToolchain
-          ];
+          ]);
 
           shellHook = ''
             export JAVA_HOME="${pkgs.jdk21}"
@@ -52,7 +57,7 @@
               export ANDROID_SDK_ROOT="$ANDROID_HOME"
               export PATH="$ANDROID_HOME/platform-tools:$PATH"
 
-              android_ndk="$ANDROID_HOME/ndk/27.3.13750724"
+              android_ndk="$ANDROID_HOME/ndk/30.0.16248370"
               if [ -d "$android_ndk" ]; then
                 export ANDROID_NDK_HOME="$android_ndk"
                 export ANDROID_NDK_ROOT="$android_ndk"

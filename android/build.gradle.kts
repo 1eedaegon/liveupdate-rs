@@ -1,10 +1,10 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     id("com.android.library")
-    id("org.jetbrains.kotlin.android")
     id("jacoco")
 }
 
@@ -37,14 +37,20 @@ android {
         }
     }
 
+    // A directory, not a provider: the plugin takes no provider here from 9.0 on, and buildNativeTest is
+    // made a dependency of the merge below.
     sourceSets.getByName("androidTest") {
-        jniLibs.srcDir(layout.buildDirectory.dir("native-test-libs"))
+        jniLibs.srcDir(layout.buildDirectory.dir("native-test-libs").get().asFile)
     }
 }
 
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_1_8
+        // A host on Kotlin 2.2 reads the AAR's classes, and the standard library 2.2 that the README names runs
+        // them, whichever compiler builds the AAR (LU-COMPAT-8).
+        languageVersion = KotlinVersion.KOTLIN_2_2
+        apiVersion = KotlinVersion.KOTLIN_2_2
     }
 }
 
@@ -71,7 +77,7 @@ val nativeTargets = mapOf(
     "x86_64" to "x86_64-linux-android",
 )
 
-val buildNativeTest by tasks.registering(Exec::class) {
+val buildNativeTest = tasks.register<Exec>("buildNativeTest") {
     val nativeOutput = layout.buildDirectory.dir("native-test-libs")
     val cargoTarget = layout.buildDirectory.dir("native-test-target")
     val abis = nativeAbis.get().split(",").map(String::trim).filter(String::isNotEmpty)
@@ -112,7 +118,7 @@ tasks.matching { it.name == "mergeDebugAndroidTestJniLibFolders" }.configureEach
 
 // Kotlin coverage of the unit tests and of the instrumentation run on a device. tests/android/run.sh
 // runs the instrumentation and pulls its execution data to build/outputs/code_coverage/device/.
-val coverageClasses = fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug"))
+val coverageClasses = fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"))
 val deviceCoverage = layout.buildDirectory.dir("outputs/code_coverage/device")
 val coverageData = fileTree(layout.buildDirectory) {
     include("outputs/unit_test_code_coverage/**/*.exec", "outputs/code_coverage/device/*.ec")

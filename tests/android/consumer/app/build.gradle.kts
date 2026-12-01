@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // What tests/android/consumer.sh gives: the AAR file, the folder of the Rust library built for the device,
@@ -38,8 +37,9 @@ android {
     }
 
     sourceSets["main"].jniLibs.srcDir(jniLibs)
-    if (targets) sourceSets["main"].java.srcDir("src/targets/java")
-    if (push) sourceSets["main"].java.srcDir("src/push/java")
+    // Kotlin directories: from 9.0 the plugin compiles Kotlin itself, and a java directory added here is not one.
+    if (targets) sourceSets["main"].kotlin.srcDir("src/targets/java")
+    if (push) sourceSets["main"].kotlin.srcDir("src/push/java")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

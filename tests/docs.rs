@@ -88,7 +88,7 @@ fn the_primary_example_uses_the_rich_schema() {
     }
 }
 
-// LU-DOCS-2
+// LU-DOCS-2, LU-COMPAT-8
 #[test]
 fn the_readme_installs_this_version_and_its_aar() {
     let readme = prose("README.md");
@@ -106,17 +106,17 @@ fn the_readme_installs_this_version_and_its_aar() {
         );
     }
     assert!(prose("CHANGELOG.md").contains(&format!("## {version}")));
-    // The AAR's classes need the Kotlin standard library it was compiled against, or a newer one.
-    let gradle = read("build.gradle.kts");
-    let kotlin = gradle
+    // The AAR's classes need a Kotlin standard library of the API version they were compiled at, or a newer one.
+    let gradle = read("android/build.gradle.kts");
+    let api = gradle
         .lines()
         .find_map(|line| {
             line.trim()
-                .strip_prefix(r#"id("org.jetbrains.kotlin.android") version ""#)
+                .strip_prefix("apiVersion = KotlinVersion.KOTLIN_")
         })
-        .and_then(|rest| rest.split('"').next())
-        .expect("build.gradle.kts names the Kotlin plugin's version");
-    let stdlib = format!(r#"implementation("org.jetbrains.kotlin:kotlin-stdlib:{kotlin}")"#);
+        .expect("android/build.gradle.kts names the Kotlin API version")
+        .replace('_', ".");
+    let stdlib = format!(r#"implementation("org.jetbrains.kotlin:kotlin-stdlib:{api}."#);
     assert!(
         readme.contains(&stdlib),
         "README.md does not say {stdlib:?}"
