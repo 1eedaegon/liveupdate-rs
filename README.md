@@ -664,6 +664,11 @@ or on; a notification that a foreground service holds keeps its icon until the a
 
 For Wear OS 3 to 6 (seen on 5): older watches ignore it, and Wear OS 7 shows Live Updates itself.
 
+On a Galaxy Watch the phone's Galaxy Wearable decides a watch app's notifications. On a Watch4 with Wear OS 6
+it turned them off a few seconds after the install, whatever the app was granted, until the app was allowed
+in Galaxy Wearable's notification settings on the phone. `capabilities()?.notifications_enabled` is false
+until then: ask the user to allow the app there.
+
 A phone's activity reaches a paired watch only where the watch's bridge takes it. Android's
 [bridging](https://developer.android.com/training/wearables/notifications/bridger) leaves ongoing
 notifications out, except that Live Updates may be bridged, depending on the Wear OS version and the
