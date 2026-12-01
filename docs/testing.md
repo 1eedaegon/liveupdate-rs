@@ -284,6 +284,14 @@ keys, and leaves a record of each full pass as an artifact (`tests/ci/cache.sh`)
 merges a pull request finds the pull request's pass for the same inputs and skips the suite. A run by
 hand can ignore every cache (`fresh`) or rerun the suite (`retest`).
 
+`.github/workflows/audit.yml` checks the crate's lock file and the instrumentation library's against the
+RustSec advisory database with `cargo deny --locked check advisories sources` ([deny.toml](../deny.toml)): a
+vulnerability, an unmaintained or unsound crate, a yanked version, or a crate from anywhere but crates.io
+fails. It runs on every pull request and push to main, every day on main, since an advisory is published
+without a change here, and by hand. On a pull request GitHub's dependency review also fails on a
+dependency that the pull request adds or raises with a known advisory of any severity. An advisory that
+does not reach this crate is ignored in `deny.toml` by its ID, with the reason.
+
 After a successful `CI` run at the current tip of `main`, `.github/workflows/auto-release.yml` reads the
 one-line conventional commit subjects since the latest stable tag. `feat` prepares the next minor;
 `fix`, `perf`, `refactor`, `docs`, and `revert` prepare the next patch; `test`, `ci`, `chore`, `build`,
