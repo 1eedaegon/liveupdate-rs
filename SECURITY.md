@@ -5,6 +5,13 @@
 The latest released version of the crate `liveupdate` and of its AAR receives security fixes. A fix is released
 as a new version of both.
 
+## Dependencies
+
+The crate's dependencies are checked against the RustSec advisory database ([deny.toml](deny.toml)) on every
+pull request, on every push to main and every day, and a pull request's new dependencies against GitHub's
+advisories ([audit.yml](.github/workflows/audit.yml)). Dependabot opens a pull request for an advisory of a
+dependency in use. The AAR brings no dependency of its own.
+
 ## Reporting a vulnerability
 
 Report it privately through GitHub:

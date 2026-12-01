@@ -6,14 +6,14 @@ first, so the design is agreed before the code.
 
 ## Setting up
 
-The reproducible shell pins Rust, JDK 21, Gradle and `cargo-ndk`, and turns on the repository's git hooks:
+The reproducible shell pins Rust, JDK 21, Gradle, `cargo-ndk` and `cargo-deny`, and turns on the repository's git hooks:
 
 ```sh
 nix develop          # or `direnv allow` once
 ./scripts/check-android-env.sh
 ```
 
-Without Nix, install the toolchain that `rust-toolchain.toml` names, JDK 21, Gradle, `cargo-ndk`, Android SDK 37
+Without Nix, install the toolchain that `rust-toolchain.toml` names, JDK 21, Gradle, `cargo-ndk`, `cargo-deny`, Android SDK 37
 and NDK 30.0.16248370, then turn the hooks on once:
 
 ```sh
@@ -30,6 +30,7 @@ cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo ndk -t arm64-v8a -t x86_64 check --locked --features android --all-targets
 gradle :android:testDebugUnitTest :android:lintDebug :android:assembleRelease --no-daemon
 sh tools/spec-coverage.sh
+cargo deny --locked check advisories sources   # with a change of a dependency
 ```
 
 CI runs these on a pull request, and as the change needs: the MSRV, coverage, the mutants of the changed lines,
