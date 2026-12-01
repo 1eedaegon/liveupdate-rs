@@ -48,7 +48,8 @@ prepare_fixture() {
 }
 
 run_check() {
-    env \
+    # The fixture alone: a runner's own NDK and SDK variables would name another NDK.
+    env -u ANDROID_NDK_HOME -u ANDROID_NDK_ROOT -u ANDROID_SDK_ROOT \
         ANDROID_HOME="$TEST_ROOT/sdk" \
         FAKE_RUST_SYSROOT="$TEST_ROOT/rust" \
         JAVA_HOME="$TEST_ROOT/jdk" \
