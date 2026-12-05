@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-05
+
+- feat: a layer's pushed replace is an event, and pushReplace says the AAR stores it (`56db79a`)
+- test: the style tests post a progress Android accepts, and a paced update waits out Android's rate (`10c73b9`)
+
 ## 1.0.4 - 2026-12-01
 
 - docs: Galaxy Wearable holds a quiet update only while the phone is in use, and the watch's card shows it (`9fc24ae`)
