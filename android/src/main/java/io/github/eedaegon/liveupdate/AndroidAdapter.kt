@@ -117,6 +117,7 @@ internal class AndroidAdapter(
                 .put("localOnly", true)
                 .put("push", true)
                 .put("pushLayer", true)
+                .put("pushReplace", true)
                 .put("watchMirror", mirrors))
     }
 

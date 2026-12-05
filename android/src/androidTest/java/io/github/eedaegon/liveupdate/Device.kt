@@ -22,6 +22,7 @@ internal object Device {
     const val CHANNEL_ID = "liveupdate-rs.v1"
     const val PREFERENCES = "io.github.1eedaegon.liveupdate"
     const val BIG_TEXT_STYLE = "android.app.Notification\$BigTextStyle"
+    const val PROGRESS_STYLE = "android.app.Notification\$ProgressStyle"
 
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val context: Context = instrumentation.targetContext
@@ -125,9 +126,10 @@ internal object Device {
 
     /**
      * Waits before the update of a notification: Android drops the updates of a package that posts more than
-     * five notifications a second, by an average that a burst before this one has pulled down.
+     * five notifications a second, by an average that a burst before this one has pulled down. Its average of the
+     * time between posts takes a fifth of the newest wait: after a burst, a wait shorter than a second is dropped.
      */
-    fun paceUpdate() = Thread.sleep(700)
+    fun paceUpdate() = Thread.sleep(1_200)
 
     /** Polls for up to 30 seconds: the framework posts and cancels asynchronously. */
     fun waitUntil(what: String, condition: () -> Boolean) {
@@ -169,6 +171,12 @@ internal object Device {
         .put("promotionState", if (promotionRequested) "unknown" else "notApplicable")
         .put("awaitingObservation", true)
         .put("postFailed", false)
+
+    /** A progress style of one segment of 100, at [progress]. */
+    fun progressStyle(progress: Int): JSONObject = JSONObject().put("kind", "progress").put("value", JSONObject()
+        .put("progress", progress).put("indeterminate", false).put("styledByProgress", false)
+        .put("segments", JSONArray().put(JSONObject().put("length", 100)))
+        .put("points", JSONArray()))
 
     fun v2Snapshot(
         style: JSONObject,

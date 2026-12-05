@@ -342,6 +342,49 @@ fn what_a_push_did_is_an_event_with_its_command_key_revision_and_code() {
     }
 }
 
+// LU-PUSH-11
+#[test]
+fn a_layers_replace_is_a_pushed_event() {
+    // A layer that applied another layout as an update answers `replace`.
+    let answer: Value =
+        serde_json::from_str(&outcome("replace", "layout:1", Some(4), Ok("a1"))).unwrap();
+    let replaced: ActivityEvent = serde_json::from_value(json!({
+        "sequence": 1, "activityId": "a1", "occurredAt": 5,
+        "kind": { "kind": "pushed", "command": answer["command"], "activityKey": answer["activityKey"],
+                  "revision": answer["revision"] }
+    }))
+    .unwrap();
+    assert_eq!(
+        replaced.kind,
+        EventKind::pushed("replace", "layout:1", Some(4), None)
+    );
+    replaced.validate().unwrap();
+
+    // The crate reads it back from the adapter.
+    let driver = FakeDriver::default();
+    let batch = EventBatch::default().with_events(vec![replaced]);
+    driver.edit(|state| state.events = batch.clone());
+    assert_eq!(LiveUpdate::new(driver).events().unwrap(), batch);
+
+    // A `liveupdate` payload has no replace, and any other command is still refused.
+    let payload =
+        json!({ "v": 1, "command": "replace", "activityKey": "layout:1", "snapshot": {} });
+    assert_code(
+        Payload::parse(&payload.to_string()),
+        ErrorCode::InvalidInput,
+    );
+    let odd: ActivityEvent = serde_json::from_value(json!({
+        "sequence": 2, "activityId": "a1", "occurredAt": 5,
+        "kind": { "kind": "pushed", "command": "carousel", "activityKey": "layout:1" }
+    }))
+    .unwrap();
+    assert_code(odd.validate(), ErrorCode::InvalidInput);
+
+    // An adapter before it stores no replace: a layer there answers `update`.
+    let capabilities = FakeDriver::default().edit(|state| state.capabilities);
+    assert!(!capabilities.presentation.push_replace);
+}
+
 // LU-PUSH-6
 #[test]
 fn the_adapter_says_whether_a_push_can_reach_it() {

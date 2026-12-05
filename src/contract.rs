@@ -96,6 +96,9 @@ pub struct PresentationCapabilities {
     /// `LiveUpdatePush.handle` hands a data message's member `liveupdate.layer` to a layer's own
     /// native entry ([`crate::push::LAYER_KEY`]).
     pub push_layer: bool,
+    /// The AAR stores a layer's answer `replace` as a `pushed` event; one before it stores nothing
+    /// for it, and a layer there answers `update`.
+    pub push_replace: bool,
     /// `AndroidPresentation::watch_mirror`: a second notification, not ongoing, that a paired
     /// watch's bridge takes. A phone's.
     pub watch_mirror: bool,
@@ -126,6 +129,7 @@ setters! { PresentationCapabilities =>
     with_local_only(local_only: bool),
     with_push(push: bool),
     with_push_layer(push_layer: bool),
+    with_push_replace(push_replace: bool),
     with_watch_mirror(watch_mirror: bool),
 }
 

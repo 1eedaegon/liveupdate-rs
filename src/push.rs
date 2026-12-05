@@ -32,8 +32,9 @@ pub const LAYER_KEY: &str = "liveupdate.layer";
 /// The bytes of UTF-8 that FCM carries in a message's data, its keys and values together.
 pub const MAX_DATA_BYTES: usize = 4096;
 
-/// The commands a payload may carry, as an event names them.
-pub(crate) const COMMANDS: [&str; 3] = ["start", "update", "end"];
+/// The commands a `pushed` event may name: a payload's, and a layer's `replace`, another layout for
+/// an activity that runs, which the layer applied as an update. A payload has no `replace`.
+pub(crate) const COMMANDS: [&str; 4] = ["start", "update", "end", "replace"];
 
 const VERSION: u64 = 1;
 

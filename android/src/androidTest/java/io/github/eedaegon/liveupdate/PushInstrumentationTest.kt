@@ -138,6 +138,32 @@ class PushInstrumentationTest {
         assertEquals(0, EventStore(context).size())
     }
 
+    // LU-PUSH-11
+    @Test
+    fun aLayersReplaceIsStoredAndReadBackByTheCrate() {
+        assertTrue(AndroidAdapter(context).capabilities().getJSONObject("presentation").getBoolean("pushReplace"))
+        // A layer that applied another layout as an update answers `replace`.
+        val replace = JSONObject().put("command", "replace").put("activityKey", "layout:1").put("revision", 4)
+        assertTrue(LiveUpdatePush.handle(context, mapOf(LiveUpdatePush.LAYER_KEY to replace.toString())))
+        assertEquals(1, EventStore(context).size())
+        NativeRust.initialize(context)
+        try {
+            val drained = JSONObject(NativeRust.run("events", ""))
+            val events = drained.getJSONObject("ok").getJSONArray("events")
+            assertEquals(drained.toString(), 1, events.length())
+            val kind = events.getJSONObject(0).getJSONObject("kind")
+            assertEquals("replace", kind.getString("command"))
+            assertEquals("layout:1", kind.getString("activityKey"))
+            assertEquals(4, kind.getLong("revision"))
+        } finally {
+            NativeRust.release()
+        }
+        // Any other command is still the crate's to refuse, and stores nothing.
+        val odd = JSONObject().put("command", "carousel").put("activityKey", "layout:1")
+        assertTrue(LiveUpdatePush.handle(context, mapOf(LiveUpdatePush.LAYER_KEY to odd.toString())))
+        assertEquals(0, EventStore(context).size())
+    }
+
     companion object {
         /**
          * The Rust coverage counters of this process, written again after the push ran: the push's native entry

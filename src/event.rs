@@ -38,7 +38,8 @@ pub enum EventKind {
     #[non_exhaustive]
     #[serde(rename_all = "camelCase")]
     Pushed {
-        /// `start`, `update` or `end`.
+        /// `start`, `update` or `end`, or a layer's `replace`: another layout for an activity that
+        /// runs, which the layer applied as an update.
         command: String,
         /// The key that the push named.
         activity_key: String,
