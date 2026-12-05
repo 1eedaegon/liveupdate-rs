@@ -615,7 +615,12 @@ pub fn ride_messages() -> Result<Vec<BTreeMap<String, String>>> {
     `Java_io_github_eedaegon_liveupdate_LiveUpdatePush_nativeLayer`, which the layer's crate exports
     from your library. A message with both members goes to the layer alone.
   - The layer answers with `push::outcome(command, key, revision, result)`, and the AAR stores the answer
-    as a `pushed` event.
+    as a `pushed` event. Its command is `start`, `update` or `end`, or `replace`: another layout for an
+    activity that runs, which the layer applies as an update. An answer with any other command is
+    stored as nothing.
+  - `capabilities()?.presentation.push_replace` says that the AAR stores a `replace`. An AAR before
+    1.1.0 stores nothing for it: a layer there answers `update`. Answer `replace` only where it is
+    true, since a crate before 1.1.0 refuses the whole batch of events that holds one.
   - `capabilities()?.presentation.push_layer` says that the AAR hands the member over.
 
 ### Settings and channels

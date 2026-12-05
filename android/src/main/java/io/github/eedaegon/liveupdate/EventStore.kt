@@ -9,7 +9,8 @@ private const val EVENTS_KEY = "events.v2"
 private const val EVENT_SEQUENCE_KEY = "eventSequence.v2"
 private const val EVENT_DROPPED_KEY = "eventDropped.v2"
 private const val MAX_EVENTS = 128
-private val PUSH_COMMANDS = setOf("start", "update", "end")
+/** The commands of a `pushed` event: a payload's, and a layer's `replace`, another layout applied as an update. */
+private val PUSH_COMMANDS = setOf("start", "update", "end", "replace")
 private const val MAX_EVENT_BYTES = 1_048_576
 private const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
 private const val MAX_TIMESTAMP = 8_640_000_000_000_000L

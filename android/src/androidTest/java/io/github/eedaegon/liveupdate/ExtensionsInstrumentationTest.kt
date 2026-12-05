@@ -23,6 +23,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -195,6 +196,32 @@ class ExtensionsInstrumentationTest {
         val unknown = v2Record("unknown-origin", "carousel", snapshot())
         assertEquals("INVALID_INPUT", failureCode { adapter.post(unknown) })
         assertNull(Device.shown("unknown-origin"))
+    }
+
+    // LU-V2-MODEL-3
+    @Test
+    fun aPromotedProgressUpdatedToBigTextIsPromotedAsBefore() {
+        assertTrue(Build.VERSION.SDK_INT >= 36)
+        // Promotion is the person's to allow: a device where it is off has nothing to keep.
+        assumeTrue(manager.canPostPromotedNotifications())
+        val progress = JSONObject().put("kind", "progress").put("value", JSONObject().put("progress", 25))
+        val started = v2Record("promoted", "progress", v2Snapshot(progress))
+        adapter.post(started)
+        val shown = Device.waitForShown("promoted")
+        assertEquals(Device.PROGRESS_STYLE, Device.styleOf(shown))
+        val promoted = shown.flags and Notification.FLAG_PROMOTED_ONGOING != 0
+        assertTrue(promoted)
+
+        val big = JSONObject().put("kind", "bigText").put("value", JSONObject().put("text", "Left at the door"))
+        Device.paceUpdate()
+        adapter.post(JSONObject(started.toString()).put("snapshot", v2Snapshot(big, revision = 1)))
+        val updated = Device.waitForShown("promoted", revision = 1)
+        assertEquals(Device.BIG_TEXT_STYLE, Device.styleOf(updated))
+        assertTrue(updated.flags and Notification.FLAG_PROMOTED_ONGOING != 0)
+        assertTrue(updated.extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING))
+        val observed = adapter.observe().getJSONObject(0)
+        assertEquals("promoted", observed.getString("promotionState"))
+        assertEquals("bigText", observed.getJSONObject("snapshot").getJSONObject("presentation").getJSONObject("style").getString("kind"))
     }
 
     // LU-END-9

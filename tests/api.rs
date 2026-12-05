@@ -670,10 +670,11 @@ fn every_member_of_what_a_driver_answers_has_a_setter() {
         .with_local_only(true)
         .with_push(true)
         .with_push_layer(true)
+        .with_push_replace(true)
         .with_watch_mirror(true);
     let flags = serde_json::to_value(presentation).unwrap();
     let flags = flags.as_object().unwrap();
-    assert_eq!(flags.len(), 25);
+    assert_eq!(flags.len(), 26);
     assert!(flags.values().all(|flag| *flag == json!(true)), "{flags:?}");
 
     let capabilities = Capabilities::default()

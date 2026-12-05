@@ -22,6 +22,7 @@ internal object Device {
     const val CHANNEL_ID = "liveupdate-rs.v1"
     const val PREFERENCES = "io.github.1eedaegon.liveupdate"
     const val BIG_TEXT_STYLE = "android.app.Notification\$BigTextStyle"
+    const val PROGRESS_STYLE = "android.app.Notification\$ProgressStyle"
 
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val context: Context = instrumentation.targetContext

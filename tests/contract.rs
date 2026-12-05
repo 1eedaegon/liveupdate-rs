@@ -44,6 +44,7 @@ fn capabilities_use_the_stable_camel_case_contract() {
                 "localOnly": false,
                 "push": false,
                 "pushLayer": false,
+                "pushReplace": false,
                 "watchMirror": false
             }
         })

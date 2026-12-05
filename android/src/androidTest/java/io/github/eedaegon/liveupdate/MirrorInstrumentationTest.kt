@@ -2,6 +2,7 @@ package io.github.eedaegon.liveupdate
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.os.Build
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.eedaegon.liveupdate.Device.context
@@ -236,6 +237,37 @@ class MirrorInstrumentationTest {
         adapter.cancel("held")
         Device.waitUntil("the mirror goes with the held activity") { mirror("held") == null }
     }
+
+    // LU-V2-MODEL-3, LU-MIRROR-7
+    @Test
+    fun aHeldAndMirroredActivityTakesAnotherStyleInTheServiceAndTheMirror() {
+        // The progress style is of API 36.
+        assertTrue(Build.VERSION.SDK_INT >= 36)
+        fun styled(style: JSONObject, revision: Long) = v2Snapshot(style, revision).apply {
+            getJSONObject("presentation").put("watchMirror", true)
+        }
+        val progress = JSONObject().put("kind", "progress").put("value", JSONObject().put("progress", 25))
+        val held = v2Record("held", "progress", styled(progress, 0))
+            .apply { getJSONObject("origin").put("placement", "foreground") }
+        adapter.write(JSONArray().put(JSONObject(held.toString()).put("reportedState", "unknown")))
+        adapter.post(held)
+        assertEquals(Device.PROGRESS_STYLE, Device.styleOf(waitForMirror("held")))
+        ForegroundProbeService.attach(context)
+        Device.waitUntil("the service holds the activity") { serviceHolds()?.let(Device::styleOf) == Device.PROGRESS_STYLE }
+
+        val big = JSONObject().put("kind", "bigText").put("value", JSONObject().put("text", "Left at the door"))
+        paceMirrorUpdate()
+        adapter.post(JSONObject(held.toString()).put("snapshot", styled(big, 1)))
+        Device.waitUntil("the service shows the other style") { serviceHolds()?.let(Device::styleOf) == Device.BIG_TEXT_STYLE }
+        assertEquals(Device.BIG_TEXT_STYLE, Device.styleOf(waitForMirror("held", revision = 1)))
+        // The summary carries no style: the group stays one card.
+        assertNull(Device.styleOf(checkNotNull(summary("held")).notification))
+    }
+
+    /** The notification of the activity that the probe service holds under the foreground id. */
+    private fun serviceHolds(): Notification? = manager.activeNotifications
+        .firstOrNull { it.tag == null && it.id == LiveUpdateForeground.NOTIFICATION_ID && it.isOngoing }
+        ?.notification?.takeIf { it.flags and Notification.FLAG_FOREGROUND_SERVICE != 0 }
 
     // LU-MIRROR-7
     @Test
