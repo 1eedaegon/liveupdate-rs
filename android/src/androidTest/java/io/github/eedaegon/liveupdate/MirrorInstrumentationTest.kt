@@ -246,12 +246,14 @@ class MirrorInstrumentationTest {
         fun styled(style: JSONObject, revision: Long) = v2Snapshot(style, revision).apply {
             getJSONObject("presentation").put("watchMirror", true)
         }
-        val progress = JSONObject().put("kind", "progress").put("value", JSONObject().put("progress", 25))
+        val progress = Device.progressStyle(25)
         val held = v2Record("held", "progress", styled(progress, 0))
             .apply { getJSONObject("origin").put("placement", "foreground") }
         adapter.write(JSONArray().put(JSONObject(held.toString()).put("reportedState", "unknown")))
         adapter.post(held)
         assertEquals(Device.PROGRESS_STYLE, Device.styleOf(waitForMirror("held")))
+        // The service's notification is an update of the one the activity has under the foreground id.
+        paceMirrorUpdate()
         ForegroundProbeService.attach(context)
         Device.waitUntil("the service holds the activity") { serviceHolds()?.let(Device::styleOf) == Device.PROGRESS_STYLE }
 

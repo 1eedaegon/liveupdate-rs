@@ -204,7 +204,7 @@ class ExtensionsInstrumentationTest {
         assertTrue(Build.VERSION.SDK_INT >= 36)
         // Promotion is the person's to allow: a device where it is off has nothing to keep.
         assumeTrue(manager.canPostPromotedNotifications())
-        val progress = JSONObject().put("kind", "progress").put("value", JSONObject().put("progress", 25))
+        val progress = Device.progressStyle(25)
         val started = v2Record("promoted", "progress", v2Snapshot(progress))
         adapter.post(started)
         val shown = Device.waitForShown("promoted")
