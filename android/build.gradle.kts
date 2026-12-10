@@ -57,12 +57,12 @@ kotlin {
 dependencies {
     // What a watch application brings for the Ongoing Activity (WearOngoing.kt). The AAR compiles against it
     // and does not bring it.
-    compileOnly("androidx.wear:wear-ongoing:1.1.0")
+    compileOnly("androidx.wear:wear-ongoing:1.1.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
-    androidTestImplementation("androidx.wear:wear-ongoing:1.1.0")
+    androidTestImplementation("androidx.wear:wear-ongoing:1.1.1")
 }
 
 // The Rust library of the instrumentation tests (android/native-test). Options:
