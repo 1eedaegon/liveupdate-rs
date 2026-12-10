@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.1.1 - 2026-12-10
+
+- chore(deps): bump the gradle group with 2 updates (`4fd9a40`)
+- chore(deps): serde_json 1.0.157 and serde 1.0.230 in both lock files, past RUSTSEC-2026-0649, -0650 and -0659 and the yanked serde 1.0.229 (`6390104`)
+- ci: bump taiki-e/install-action (`32e4cb7`)
+- fix: the crate asks for serde_json 1.0.157, past three RustSec advisories, since it parses the JSON a push brings (`a3b32e4`)
+
 ## 1.1.0 - 2026-12-05
 
 - feat: a layer's pushed replace is an event, and pushReplace says the AAR stores it (`56db79a`)
