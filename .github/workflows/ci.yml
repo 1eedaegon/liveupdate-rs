@@ -114,7 +114,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$TOOLCHAIN" --profile minimal --component rustfmt,clippy,llvm-tools-preview
       - run: rustup default "$TOOLCHAIN"
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
         with:
           tool: cargo-llvm-cov@0.9.1
           fallback: none
@@ -149,7 +149,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: rustup toolchain install "$TOOLCHAIN" --profile minimal && rustup default "$TOOLCHAIN"
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
         with:
           tool: cargo-mutants@27.1.0
           fallback: none
@@ -252,7 +252,7 @@ jobs:
             . -> target
             android/native-test -> ../build/native-test-target
           cache-bin: false
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: ${{ env.GRADLE }}
           cache-disabled: ${{ inputs.fresh == true }}
@@ -352,7 +352,7 @@ jobs:
           workspaces: android/native-test -> ../build/native-test-target
           cache-bin: false
       - if: steps.passed.outputs.found != 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: ${{ env.GRADLE }}
           cache-disabled: ${{ inputs.fresh == true }}
