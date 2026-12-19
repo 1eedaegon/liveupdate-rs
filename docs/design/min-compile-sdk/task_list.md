@@ -11,4 +11,5 @@
 - [x] Review: nothing critical or high. Taken from it: nothing showed that R8 in a host on API 36 left the
   metric style working, so the consumer application now posts one on API 37 and finds Android's
   `MetricStyle` (`metric_check`); the spec's table names that check.
-- [ ] CI on the pull request.
+- [x] CI on PR #64: the AAR check, the docs, spec coverage, and on the API 37 emulator the consumer
+  application at compileSdk 36 with R8: "metric: shown in Android's MetricStyle, then removed".
