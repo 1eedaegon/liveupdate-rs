@@ -329,6 +329,40 @@ class ExtensionsInstrumentationTest {
         assertEquals(1, Device.observed().length())
     }
 
+    // LU-FGS-11
+    @Test
+    fun aServicesPostThatAndroidShedsIsPostedAgain() {
+        // An id of its own: the library may still hold another test's "ride" for a service that is gone.
+        val shed = store(foreground("shed"))
+        adapter.post(shed)
+        waitForHeld { !it.isForeground() }
+
+        // Android drops the attach: the burst pulled its average of the time between posts far down.
+        burst()
+        ForegroundProbeService.attach(context)
+        assertEquals("shed", idOf(waitForHeld { it.isForeground() }))
+
+        // And the update through the service after another burst.
+        burst()
+        adapter.post(JSONObject(shed.toString()).put("snapshot", snapshot(revision = 1)))
+        waitForHeld { revisionOf(it) == 1L && it.isForeground() }
+    }
+
+    // LU-FGS-11
+    @Test
+    fun aServiceThatDetachedBeforeTheLookIsNotPutBackInTheForeground() {
+        adapter.post(store(foreground("detached")))
+        waitForHeld { !it.isForeground() }
+        burst()
+        ForegroundProbeService.attach(context)
+        Device.waitUntil("the service runs") { ForegroundProbeService.running != null }
+        LiveUpdateForeground.detach(checkNotNull(ForegroundProbeService.running))
+
+        // Past every look the attach could have had.
+        Thread.sleep(4_000)
+        assertFalse(checkNotNull(held()).isForeground())
+    }
+
     // LU-FGS-5
     @Test
     fun endingAHeldActivityReleasesTheServiceAndTellsTheListener() {
@@ -606,6 +640,14 @@ class ExtensionsInstrumentationTest {
 
     private fun held(): StatusBarNotification? = manager.activeNotifications
         .firstOrNull { it.tag == null && it.id == LiveUpdateForeground.NOTIFICATION_ID }
+
+    /** Posts a notification of the test package 20 times at once, as an application's own work may. */
+    private fun burst() = repeat(20) {
+        Device.manager.notify("burst", 1, Notification.Builder(context, Device.CHANNEL_ID)
+            .setSmallIcon(R.drawable.liveupdate_status)
+            .setContentTitle("Burst $it")
+            .build())
+    }
 
     private fun waitForHeld(condition: (StatusBarNotification) -> Boolean): StatusBarNotification {
         var found: StatusBarNotification? = null
