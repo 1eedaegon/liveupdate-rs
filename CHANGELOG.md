@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.1.3 - 2026-12-19
+
+- test: a host on compileSdk 36 builds with the AAR, whose metadata asks for 36 (LU-AAR-4) (`6d0f521`)
+- fix: the AAR asks a host to compile against API 36, not the 37 that the Android Gradle plugin 9 wrote by default (`e5b730d`)
+- fix: R8 in a host on API 36 leaves the AAR's references to the API 37 metric style as they are (`7753c56`)
+- test: the consumer application built at compileSdk 36 with R8 shows a metric style in Android's MetricStyle on API 37 (`ee39747`)
+- docs: the compileSdk fix's task list is done (`606f343`)
+
 ## 1.1.2 - 2026-12-19
 
 - ci: bump the actions group with 2 updates (`c475748`)
