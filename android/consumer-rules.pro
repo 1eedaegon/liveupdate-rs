@@ -9,3 +9,7 @@
 -dontwarn androidx.wear.ongoing.**
 -dontwarn androidx.core.app.NotificationCompat$Builder
 -keep class io.github.eedaegon.liveupdate.WearOngoing { *; }
+
+# A host compiles against API 36 (LU-AAR-4), whose android.jar lacks the metric style of API 37. The AAR names
+# its classes only where Build.VERSION.SDK_INT says Android has them; R8 leaves those references as they are.
+-dontwarn android.app.Notification$Metric*
