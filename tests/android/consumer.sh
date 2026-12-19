@@ -3,7 +3,10 @@
 # (LIVEUPDATE_VERSION) or as this checkout builds them, the README's installation word for word, R8 and
 # resource shrinking, and an icon that only Rust names (tests/android/consumer).
 #
-#   ANDROID_SERIAL=SERIAL [LIVEUPDATE_VERSION=0.7.1] [WEAR=1] [DOZE=1] [OUT=dir] tests/android/consumer.sh COMMAND
+#   ANDROID_SERIAL=SERIAL [LIVEUPDATE_VERSION=0.7.1] [WEAR=1] [DOZE=1] [COMPILE_SDK=37] [OUT=dir] tests/android/consumer.sh COMMAND
+#
+# The application compiles against API 36, the lowest a host does, or COMPILE_SDK: a published AAR from
+# 1.0.1 to 1.1.2 asks for 37.
 #
 #   build              Fetches the published AAR and checks its sha256, or builds this checkout's; builds the
 #                      Rust library for the device's ABI with cargo-ndk, then the release APK. WEAR=1 adds
@@ -140,7 +143,7 @@ PYTHON
     build --release --manifest-path "$out/rust/Cargo.toml" $features
   gradle -p "$out/app" :app:assembleRelease --no-daemon -q \
     -Pconsumer.aar="$aar" -Pconsumer.jniLibs="$out/jniLibs" -Pconsumer.wear="$wear" -Pconsumer.targets="$targets" \
-    -Pconsumer.push="$pushed"
+    -Pconsumer.push="$pushed" ${COMPILE_SDK:+-Pconsumer.compileSdk="$COMPILE_SDK"}
   [ -f "$apk" ] || fail "the build left no $apk"
   echo "$wear" >"$out/wear"
   echo "$targets" >"$out/targets"

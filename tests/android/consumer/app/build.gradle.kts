@@ -13,10 +13,12 @@ val wear = providers.gradleProperty("consumer.wear").orNull == "true"
 val targets = providers.gradleProperty("consumer.targets").orNull == "true"
 // A version with activities from a push: the receiver that plays a messaging service.
 val push = providers.gradleProperty("consumer.push").orNull == "true"
+// The README's lowest: a host compiles against API 36. A published AAR from 1.0.1 to 1.1.2 asks for 37.
+val compileAgainst = providers.gradleProperty("consumer.compileSdk").orNull?.toInt() ?: 36
 
 android {
     namespace = "io.github.eedaegon.liveupdate.consumer"
-    compileSdk = 37
+    compileSdk = compileAgainst
 
     defaultConfig {
         applicationId = "io.github.eedaegon.liveupdate.consumer"

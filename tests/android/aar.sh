@@ -75,9 +75,21 @@ only_the_wear_class_names_androidx() {
   done
 }
 
+# LU-AAR-4
+the_metadata_asks_a_host_for_compile_sdk_36() {
+  metadata=$work/META-INF/com/android/build/gradle/aar-metadata.properties
+  [ -f "$metadata" ] || { fail "the AAR has no aar-metadata.properties"; return; }
+  grep -qx 'minCompileSdk=36' "$metadata" \
+    || fail "the metadata asks a host for $(grep '^minCompileSdk=' "$metadata" || echo 'no minCompileSdk'), not 36"
+  for rule in '-dontwarn android.app.Notification$Metric*'; do
+    grep -qF -- "$rule" "$work/proguard.txt" || fail "proguard.txt lacks $rule"
+  done
+}
+
 manifest_declares_both_notification_permissions
 consumer_rules_keep_the_jni_entry_point
+the_metadata_asks_a_host_for_compile_sdk_36
 the_aar_holds_the_bridge_and_its_resources
 only_the_wear_class_names_androidx
 [ "$failures" = 0 ] || { echo "$failures AAR check(s) failed"; exit 1; }
-echo "aar: permissions, keep rules, classes and resources as specified"
+echo "aar: permissions, keep rules, classes, resources and metadata as specified"

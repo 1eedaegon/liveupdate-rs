@@ -326,8 +326,9 @@ jobs:
       - name: Check the SDK
         if: steps.passed.outputs.found != 'true'
         run: |
+          # The consumer application compiles against API 36, whose platform the runner has.
           for path in "platforms/android-$ANDROID_API/android.jar" "ndk/$NDK/source.properties" emulator/emulator \
-            "system-images/android-$ANDROID_API/google_apis/x86_64/system.img"; do
+            platforms/android-36/android.jar "system-images/android-$ANDROID_API/google_apis/x86_64/system.img"; do
             [ -e "$ANDROID_SDK_ROOT/$path" ] || { echo "missing $ANDROID_SDK_ROOT/$path"; exit 1; }
           done
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/$NDK" >> "$GITHUB_ENV"
