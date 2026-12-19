@@ -9,4 +9,4 @@
   Android says left the foreground by its own `stopForeground` is not put back; a failing binder call on
   the main looper ends the looking instead of throwing; a test for a detach before the look; the docs say
   when a repost alerts.
-- [ ] Format, lint, the AAR's unit tests, the emulator suite, spec coverage.
+- [x] Format, lint, the AAR's unit tests, the emulator suite (API 37), spec coverage: CI on PR #63.
