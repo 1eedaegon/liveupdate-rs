@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.1.2 - 2026-12-19
+
+- ci: bump the actions group with 2 updates (`c475748`)
+- test: a service's post that Android sheds after a burst is posted again (LU-FGS-11) (`2c22cbc`)
+- fix: a service's post that Android sheds after a burst is posted again 1.2 s later, up to three times (`335a7d1`)
+- fix: the look after a service's post never puts back older content or a service that left the foreground, and a failing list ends it (`4f9891f`)
+- test: the shed tests take ids of their own, which no earlier test's service still holds (`c8b50b9`)
+- docs: the shed fix's task list is done (`10be819`)
+
 ## 1.1.1 - 2026-12-10
 
 - chore(deps): bump the gradle group with 2 updates (`4fd9a40`)
