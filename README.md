@@ -49,6 +49,9 @@ such icons in `res/raw/keep.xml`:
 <resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_order,@mipmap/ic_brand" />
 ```
 
+The application compiles against API 36 or later (`compileSdk = 36`); it runs from API 26
+([Android versions](#android-versions)).
+
 The AAR merges `POST_NOTIFICATIONS` and `POST_PROMOTED_NOTIFICATIONS` into the application
 manifest. Your app still has to request the runtime notification permission on Android 13 and
 newer. The Rust Android runtime must initialize
