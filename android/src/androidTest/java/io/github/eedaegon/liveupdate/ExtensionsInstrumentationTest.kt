@@ -329,6 +329,24 @@ class ExtensionsInstrumentationTest {
         assertEquals(1, Device.observed().length())
     }
 
+    // LU-FGS-11
+    @Test
+    fun aServicesPostThatAndroidShedsIsPostedAgain() {
+        val ride = store(foreground("ride"))
+        adapter.post(ride)
+        waitForHeld { !it.isForeground() }
+
+        // Android drops the attach: the burst pulled its average of the time between posts far down.
+        burst()
+        ForegroundProbeService.attach(context)
+        assertEquals("ride", idOf(waitForHeld { it.isForeground() }))
+
+        // And the update through the service after another burst.
+        burst()
+        adapter.post(JSONObject(ride.toString()).put("snapshot", snapshot(revision = 1)))
+        waitForHeld { revisionOf(it) == 1L && it.isForeground() }
+    }
+
     // LU-FGS-5
     @Test
     fun endingAHeldActivityReleasesTheServiceAndTellsTheListener() {
@@ -606,6 +624,14 @@ class ExtensionsInstrumentationTest {
 
     private fun held(): StatusBarNotification? = manager.activeNotifications
         .firstOrNull { it.tag == null && it.id == LiveUpdateForeground.NOTIFICATION_ID }
+
+    /** Posts a notification of the test package 20 times at once, as an application's own work may. */
+    private fun burst() = repeat(20) {
+        Device.manager.notify("burst", 1, Notification.Builder(context, Device.CHANNEL_ID)
+            .setSmallIcon(R.drawable.liveupdate_status)
+            .setContentTitle("Burst $it")
+            .build())
+    }
 
     private fun waitForHeld(condition: (StatusBarNotification) -> Boolean): StatusBarNotification {
         var found: StatusBarNotification? = null
