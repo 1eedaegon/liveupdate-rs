@@ -347,6 +347,21 @@ class ExtensionsInstrumentationTest {
         waitForHeld { revisionOf(it) == 1L && it.isForeground() }
     }
 
+    // LU-FGS-11
+    @Test
+    fun aServiceThatDetachedBeforeTheLookIsNotPutBackInTheForeground() {
+        adapter.post(store(foreground("ride")))
+        waitForHeld { !it.isForeground() }
+        burst()
+        ForegroundProbeService.attach(context)
+        Device.waitUntil("the service runs") { ForegroundProbeService.running != null }
+        LiveUpdateForeground.detach(checkNotNull(ForegroundProbeService.running))
+
+        // Past every look the attach could have had.
+        Thread.sleep(4_000)
+        assertFalse(checkNotNull(held()).isForeground())
+    }
+
     // LU-FGS-5
     @Test
     fun endingAHeldActivityReleasesTheServiceAndTellsTheListener() {

@@ -3,9 +3,10 @@
 - `Held` carries `last: Notification`. `attachHeld` and `update` set it with each `show`.
 - `SHED_CHECK_MS = 1_200` and `SHED_CHECKS = 3`. A `Handler` on `Looper.getMainLooper()` runs
   `postDelayed(SHED_CHECK_MS)`.
-- `shownAgainIfShed(notification, checks)` runs under `lock`. It compares the held activity's `last` to
+- `showAgainIfShed(notification, checks)` runs under `lock`. It compares the held activity's `last` to
   the notification by identity, reads `NotificationManager.activeNotifications`, and compares the
-  `snapshot.revision` of `RECORD_EXTRA`.
+  `snapshot.revision` of `RECORD_EXTRA`. `leftTheForeground` asks `Service.getForegroundServiceType()`
+  from API 29, for a service put in the foreground with a type. A failing binder call ends the looking.
 
 ## Test
 
@@ -18,4 +19,7 @@
 4. Do the same burst again, then post revision 1, which goes through the service. Android drops it. The test
    waits for revision 1, as the service's.
 
-Before the change both waits time out, since nothing posts again; after it they pass in about 1.2 s.
+Before the change the first wait timed out in CI's emulator (API 37); after it both pass in about 1.2 s.
+
+`aServiceThatDetachedBeforeTheLookIsNotPutBackInTheForeground`: the same burst and attach, then
+`detach` at once; 4 s later the notification is still not the service's.

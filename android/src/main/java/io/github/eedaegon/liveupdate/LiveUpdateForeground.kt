@@ -167,7 +167,8 @@ object LiveUpdateForeground {
      * Takes [service] out of the foreground. The notification stays, as an ordinary one. A service calls this
      * before it stops for another reason than the activity's end. Android posts the notification of a service
      * that detaches once more, a moment later; an end in that same instant can lose against that post, until
-     * the next lifecycle call reconciles.
+     * the next lifecycle call reconciles. A service that calls `stopForeground` itself instead may be put back in
+     * the foreground, within 4 s, where Android does not say that it left (before API 29, or without a type).
      */
     @JvmStatic
     fun detach(service: Service) = synchronized(lock) {
@@ -206,17 +207,22 @@ object LiveUpdateForeground {
 
     /**
      * Posts [notification] through its service again when Android shows the service's id without it: not as the
-     * service's, or at an older revision. A newer post, a release or a detach ends the looking, and a notification
-     * that a person removed stays removed.
+     * service's, or at an older revision. A newer post, a release or a detach ends the looking; so do a notification
+     * that a person removed, which stays removed, a newer revision shown, and a service that left the foreground by
+     * its own `stopForeground`, where Android tells it (API 29, with a type).
      */
     private fun showAgainIfShed(notification: Notification, checks: Int) = synchronized(lock) {
         val current = held?.takeIf { it.last === notification } ?: return@synchronized
         val service = current.service.get() ?: return@synchronized
-        val shown = manager(service)?.activeNotifications
-            ?.firstOrNull { it.id == NOTIFICATION_ID && it.tag == null }?.notification ?: return@synchronized
-        val heldByService = (shown.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
-        if (heldByService && revisionOf(shown) == revisionOf(notification)) return@synchronized
         try {
+            val shown = manager(service)?.activeNotifications
+                ?.firstOrNull { it.id == NOTIFICATION_ID && it.tag == null }?.notification ?: return@synchronized
+            val shownRevision = revisionOf(shown)
+            val revision = revisionOf(notification)
+            if (shownRevision != null && revision != null && shownRevision > revision) return@synchronized
+            val heldByService = (shown.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
+            if (heldByService && shownRevision == revision) return@synchronized
+            if (leftTheForeground(service, current.type)) return@synchronized
             show(service, notification, current.type)
         } catch (_: Exception) {
             Log.e(LOG_TAG, "A live update's service could not show its notification again.")
@@ -224,6 +230,10 @@ object LiveUpdateForeground {
         }
         if (checks > 1) checkShed(notification, checks - 1)
     }
+
+    /** Whether Android says that [service], put in the foreground with [type], is no longer there. */
+    private fun leftTheForeground(service: Service, type: Int): Boolean =
+        Build.VERSION.SDK_INT >= 29 && type != 0 && service.foregroundServiceType == 0
 
     /** The revision of the record a notification carries, null without one. */
     private fun revisionOf(notification: Notification): Long? = try {
