@@ -23,6 +23,8 @@
 #                      From 0.10.0, and from this checkout: a start, an update and an end by data message, each in a
 #                      process that the message started, are shown, and the application drains a `pushed` event of each.
 #                      From 0.11.0, and from this checkout: a mirrored ride has its mirror beside it, not ongoing.
+#                      From 1.0.0, and from this checkout, on API 37 and later: a metric style is shown in Android's
+#                      own MetricStyle.
 #   scenario NAME [JSON]  Runs one scenario of the application's Rust code and prints its answer.
 #   push MEMBER        Hands a data message's member to LiveUpdatePush through the application's receiver, as a
 #                      messaging service does, and prints the receiver's answer (0.10.0 and later, or this checkout).
@@ -99,11 +101,14 @@ PYTHON
   named=$(since 0.9.0)
   pushed=$(since 0.10.0)
   mirror=$(since 0.11.0)
+  metric=$(since 1.0.0)
+  echo "$metric" >"$out/metric"
   echo "$named" >"$out/named"
   echo "$mirror" >"$out/mirror"
   features=
   [ "$named" = true ] && features="--features platform"
   [ "$mirror" = true ] && features="${features:---features }${features:+,}mirror"
+  [ "$metric" = true ] && features="${features:---features }${features:+,}metric"
   if [ "$pushed" = true ]; then
     features="${features:---features }${features:+,}push"
     python3 -I - "$out/app/app/src/main/AndroidManifest.xml" <<'PYTHON'
@@ -284,6 +289,7 @@ EOF
   # Before the recorder: its service stays in the foreground at the end, and keeps the process.
   push_check
   mirror_check
+  metric_check
   recorder_check
 
   if [ "$offered" = True ]; then
@@ -360,6 +366,24 @@ mirror_check() {
     'now=$(dump) && ! printf "%s\n" "$now" | grep -q "tag=liveupdate-rs-watch[^ ]*:$mirrored " &&
       record "$now" "$mirrored" | grep -m1 "flags=" | grep -qv LOCAL_ONLY'
   echo "mirror: beside the activity, not ongoing, the activity's own local-only until its end, whose last content is its own alone"
+}
+
+# LU-AAR-4
+# A metric style, which the application built at compileSdk 36 with R8 names only through the AAR: on API 37,
+# Android shows its own MetricStyle, so R8 left the AAR's references to it as they are.
+metric_check() {
+  [ "$(cat "$out/metric" 2>/dev/null)" = true ] || { echo "metric: not in this build"; return 0; }
+  [ "$api" -ge 37 ] || { echo "metric: not checked, API $api has no MetricStyle"; return 0; }
+  started=$(scenario metric)
+  [ "$(field "$started" "'id' in a.get('ok', {})")" = True ] || fail "metric: $started"
+  trip=$(field "$started" "a['ok']['id']")
+  wait_for "the trip is shown" 'shown "$(dump)" "$trip"'
+  record "$(dump)" "$trip" | grep -qF 'android.app.Notification$MetricStyle' ||
+    fail "metric: the trip is not shown in Android's MetricStyle"
+  ended=$(scenario end)
+  [ "$(field "$ended" "len(a['ok'])")" = 1 ] || fail "metric end: $ended"
+  wait_for "the trip is gone" '! shown "$(dump)" "$trip"'
+  echo "metric: shown in Android's MetricStyle, then removed"
 }
 
 # The `pushed` events that the application logged since $since, seconds of the device's clock.

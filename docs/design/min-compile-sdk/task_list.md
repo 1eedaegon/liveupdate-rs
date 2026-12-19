@@ -7,6 +7,8 @@
 - [x] `minCompileSdk = 36` and the README. CI on PR #64 without the consumer rule: the consumer at
   compileSdk 36 failed at `minifyReleaseWithR8`, "Missing class android.app.Notification$MetricStyle" and
   six more, all `Notification$Metric*`; the AAR check failed for the rule.
-- [ ] The consumer rule; the tests pass.
-- [ ] Review.
+- [x] The consumer rule.
+- [x] Review: nothing critical or high. Taken from it: nothing showed that R8 in a host on API 36 left the
+  metric style working, so the consumer application now posts one on API 37 and finds Android's
+  `MetricStyle` (`metric_check`); the spec's table names that check.
 - [ ] CI on the pull request.

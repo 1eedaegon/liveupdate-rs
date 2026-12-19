@@ -14,5 +14,7 @@
   `aar-metadata.properties` has `minCompileSdk=36`. Fails on 1.1.2's AAR (37).
 - The consumer application (CI's emulator job) builds at compileSdk 36, debug checks and release with R8,
   and runs its checks. Fails on 1.1.2 at `checkReleaseAarMetadata`.
+- `tests/android/consumer.sh::metric_check` (LU-AAR-4): from 1.0.0, on API 37, the consumer application
+  built at compileSdk 36 with R8 starts a metric style, and Android shows it in its own `MetricStyle`.
 - `tests/docs.rs::the_readme_installs_this_version_and_its_aar`: the README names `compileSdk = 36`, the
   value of the AAR's metadata.

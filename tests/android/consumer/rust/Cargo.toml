@@ -18,6 +18,8 @@ platform = []
 push = ["liveupdate/push"]
 # A version with a mirror for a paired watch (0.11.0).
 mirror = []
+# A version with the stable constructors of a metric style (1.0.0).
+metric = []
 
 [dependencies]
 jni = { version = "0.22.4", default-features = false }
