@@ -332,25 +332,26 @@ class ExtensionsInstrumentationTest {
     // LU-FGS-11
     @Test
     fun aServicesPostThatAndroidShedsIsPostedAgain() {
-        val ride = store(foreground("ride"))
-        adapter.post(ride)
+        // An id of its own: the library may still hold another test's "ride" for a service that is gone.
+        val shed = store(foreground("shed"))
+        adapter.post(shed)
         waitForHeld { !it.isForeground() }
 
         // Android drops the attach: the burst pulled its average of the time between posts far down.
         burst()
         ForegroundProbeService.attach(context)
-        assertEquals("ride", idOf(waitForHeld { it.isForeground() }))
+        assertEquals("shed", idOf(waitForHeld { it.isForeground() }))
 
         // And the update through the service after another burst.
         burst()
-        adapter.post(JSONObject(ride.toString()).put("snapshot", snapshot(revision = 1)))
+        adapter.post(JSONObject(shed.toString()).put("snapshot", snapshot(revision = 1)))
         waitForHeld { revisionOf(it) == 1L && it.isForeground() }
     }
 
     // LU-FGS-11
     @Test
     fun aServiceThatDetachedBeforeTheLookIsNotPutBackInTheForeground() {
-        adapter.post(store(foreground("ride")))
+        adapter.post(store(foreground("detached")))
         waitForHeld { !it.isForeground() }
         burst()
         ForegroundProbeService.attach(context)
