@@ -25,6 +25,9 @@ const PUSHED: &str = "consumer:pushed";
 /// The key of the ride mirrored to a paired watch.
 #[cfg(feature = "mirror")]
 const MIRRORED: &str = "consumer:mirror";
+/// The key of a trip shown in a metric style, which Android has from API 37.
+#[cfg(feature = "metric")]
+const METRIC: &str = "consumer:metric";
 const ICON: &str = "consumer_status";
 
 static CONTEXT: Mutex<Option<Global<JObject<'static>>>> = Mutex::new(None);
@@ -151,6 +154,19 @@ fn mirrored(revision: u64, progress: u32, alert: bool) -> Snapshot {
         presentation.alert = alert;
     }
     snapshot
+}
+
+/// A trip in a metric style: Android's own from API 37, which R8 in a host on API 36 must leave as it is.
+#[cfg(feature = "metric")]
+fn trip() -> Snapshot {
+    use liveupdate::{Metric, MetricStyle, MetricValue};
+    let style = PresentationStyle::Metric(MetricStyle::new(vec![Metric::new(
+        "Distance",
+        MetricValue::integer(3, Some("km".into())),
+    )]));
+    Snapshot::new(0, "Consumer trip", "3 km").with_presentation(
+        AndroidPresentation::new(style).with_small_icon(IconSource::Resource(ICON.into())),
+    )
 }
 
 /// The member of a data message for the ride: `{"command": "start" | "update" | "end", "revision": n}`.
@@ -286,6 +302,13 @@ fn run(scenario: &str, input: &str) -> Result<Value> {
                 &client.end(&record.id, EndPolicy::after(now() + 60_000))?,
             ))
         }
+        #[cfg(feature = "metric")]
+        "metric" => Ok(brief(&client.start(StartRequest::new(
+            METRIC,
+            Fallback::Notification,
+            Visibility::Public,
+            trip(),
+        ))?)),
         // What the application's server sends for the ride, as `consumer.sh` hands it to the push's receiver.
         #[cfg(feature = "push")]
         "payload" => payload(&input),

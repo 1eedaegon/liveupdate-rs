@@ -16,6 +16,11 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
+        // What a host compiles against (LU-AAR-4). The plugin writes the AAR's own compileSdk unless told,
+        // and the AAR asks nothing of a host's android.jar beyond API 36.
+        aarMetadata {
+            minCompileSdk = 36
+        }
     }
 
     compileOptions {

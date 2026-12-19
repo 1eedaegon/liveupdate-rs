@@ -88,7 +88,7 @@ fn the_primary_example_uses_the_rich_schema() {
     }
 }
 
-// LU-DOCS-2, LU-COMPAT-8
+// LU-DOCS-2, LU-COMPAT-8, LU-AAR-4
 #[test]
 fn the_readme_installs_this_version_and_its_aar() {
     let readme = prose("README.md");
@@ -120,6 +120,23 @@ fn the_readme_installs_this_version_and_its_aar() {
     assert!(
         readme.contains(&stdlib),
         "README.md does not say {stdlib:?}"
+    );
+    // The compileSdk that the AAR's metadata asks of a host, which the README names and the consumer
+    // application builds with (tests/android/aar.sh checks the metadata itself).
+    let asked = gradle
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("minCompileSdk = "))
+        .expect("android/build.gradle.kts names the AAR's minCompileSdk");
+    let compile_sdk = format!("compileSdk = {asked}");
+    assert!(
+        readme.contains(&compile_sdk),
+        "README.md does not say {compile_sdk:?}"
+    );
+    let consumer = read("tests/android/consumer/app/build.gradle.kts");
+    let default = format!(r#"gradleProperty("consumer.compileSdk").orNull?.toInt() ?: {asked}"#);
+    assert!(
+        consumer.contains(&default),
+        "the consumer application does not compile against {asked} by default"
     );
 }
 
